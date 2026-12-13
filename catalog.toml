@@ -1,0 +1,12 @@
+[[plugin]]
+id           = "jon4hz/trains"
+name         = "Trains"
+version      = "0.1.0"
+author       = "jon4hz"
+license      = "GPL-3.0-or-later"
+icon         = "train"
+description  = "Speed and position of your train while you are on an ICE, TGV Lyria or Eurostar WiFi."
+deprecated   = false
+plugin_api   = 55
+tags         = ["bar", "panel", "indicator"]
+dependencies = ["nmcli", "xdg-open"]

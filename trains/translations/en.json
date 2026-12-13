@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "ice_enabled": {
+      "label": "ICE",
+      "description": "Fetch infos from ICE trains (WIFIonICE)."
+    },
+    "tgv_enabled": {
+      "label": "TGV Lyria",
+      "description": "Fetch infos from TGV Lyria trains (_WIFI_LYRIA)."
+    },
+    "eurostar_enabled": {
+      "label": "Eurostar",
+      "description": "Fetch infos from Eurostar trains (EurostarTrainsWiFi)."
+    },
+    "refresh_interval": {
+      "label": "Refresh interval (seconds)",
+      "description": "How often to refresh the train data while on a train."
+    },
+    "low_data_threshold": {
+      "label": "Low data threshold (%)",
+      "description": "Notify when the remaining WiFi data allowance drops to this percentage."
+    },
+    "unit": {
+      "label": "Speed unit",
+      "description": "Unit the speed is shown in."
+    },
+    "display": {
+      "label": "Show in the bar",
+      "description": "What the bar widget shows. Falls back to the speed when the train does not tell its stops.",
+      "options": {
+        "speed": "Speed",
+        "next_stop": "Next stop"
+      }
+    }
+  },
+  "unit": {
+    "kmh": "km/h",
+    "mph": "mph"
+  },
+  "label": {
+    "train": "Train",
+    "speed": "Speed",
+    "next_stop": "Next stop",
+    "data": "Data"
+  },
+  "widget": {
+    "error": "Error"
+  },
+  "error": {
+    "fetch": "Failed to fetch train data"
+  },
+  "panel": {
+    "wifi": "{name} WiFi",
+    "not_on_train": "Not on a train",
+    "settings": "Settings",
+    "idle": "Connect to an ICE, TGV Lyria or Eurostar WiFi.",
+    "stale": "The portal is not answering, showing the last known data.",
+    "max_speed": "max {speed} {unit}",
+    "open_map": "Open in OpenStreetMap"
+  },
+  "stop": {
+    "unknown": "Unknown station",
+    "track": "Platform {track}",
+    "more": "+{count} more"
+  },
+  "data": {
+    "left": "{percent}% left",
+    "used": "{used} / {total} MB used"
+  },
+  "info": {
+    "trainset": "Trainset",
+    "series": "Series",
+    "class": "Class",
+    "gps": "GPS",
+    "internet": "Internet",
+    "altitude": "Altitude",
+    "satellites": "Satellites",
+    "heading": "Heading",
+    "gps_mode": "GPS mode"
+  },
+  "internet": {
+    "none": "No connection",
+    "HIGH": "Good connection",
+    "MIDDLE": "Moderate connection",
+    "LOW": "Poor connection",
+    "NO_INFO": "Unknown connection"
+  },
+  "notify": {
+    "low_data": {
+      "title": "Low Data Warning",
+      "body": "Only {remaining}% of your train data remaining ({used} / {total} MB used)."
+    }
+  }
+}

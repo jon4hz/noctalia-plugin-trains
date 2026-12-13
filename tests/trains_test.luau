@@ -1,0 +1,224 @@
+-- Scenarios for lib/trains.luau and service.luau, appended to both by
+-- tests/run.sh so `T`, `host` and the service callbacks are in scope.
+
+local function eq(actual, expected, what)
+  if actual ~= expected then
+    error(`{what}: expected {tostring(expected)}, got {tostring(actual)}`, 2)
+  end
+end
+
+local function info(train, label)
+  for _, item in train.info do
+    if item[1] == label then
+      return item[2]
+    end
+  end
+  return nil
+end
+
+local ICE_STATUS = "https://iceportal.de/api1/rs/status"
+local ICE_TRIP = "https://iceportal.de/api1/rs/tripInfo/trip"
+local TGV_GPS = "https://wifi.tgv-lyria.com/api/train/gps/position/"
+local TGV_TRAVEL = "https://wifi.tgv-lyria.com/api/travel/"
+
+---- library
+
+eq(T.detect("no:WIFIonICE\nyes:_WIFI_LYRIA\n"), "tgv", "active ssid wins")
+eq(T.detect("no:WIFIonICE\nyes:Home\n"), nil, "unknown wifi")
+eq(T.detect(""), nil, "no wifi")
+eq(T.jsonp(' ({"a":"1"});\n'), '{"a":"1"}', "jsonp is unwrapped")
+eq(T.megabytes(1500000), "1.50", "megabytes")
+eq(T.speed(249.6, "kmh"), 250, "km/h")
+eq(T.speed(160.9344, "mph"), 100, "mph")
+eq(T.coordinates(50.1, -8.25), "50.1000°N, 8.2500°W", "coordinates")
+eq(T.isoTime("1970-01-02T00:00:00Z"), 86400, "iso time in UTC")
+eq(T.isoTime("1970-01-02T01:00:00.000+01:00"), 86400, "iso time with an offset")
+eq(T.isoTime("1970-01-01T23:00-0100"), 86400, "iso time west of UTC")
+eq(T.isoTime(nil), nil, "no iso time")
+eq(T.nextStop({ { departure = 10 }, { arrival = 30 } }, 20), 2, "next stop by time")
+eq(T.nextStop({ { passed = true, departure = 99 }, { passed = false, arrival = 1 } }, 20), 2, "next stop by flag")
+eq(T.nextStop({ { arrival = 10 } }, 20), nil, "no next stop at the end of the line")
+eq(T.nextStop(nil, 20), nil, "no next stop without stops")
+
+---- service: not on a train
+
+eq(host.interval, 60000, "idles off the train")
+eq(next(host.state.train), nil, "empty state off the train")
+eq(#host.requests, 0, "no portal request off the train")
+
+---- ICE
+
+host.ssid = "WIFIonICE"
+host.monitor("wlan0: connected")
+eq(host.interval, 5000, "ticks at the refresh interval on the train")
+eq(host.state.train.type, "ice", "ice detected by the network monitor")
+eq(host.state.train.error, true, "portal failure is reported")
+
+host.routes[ICE_STATUS] = {
+  connection = true, internet = "HIGH", gpsStatus = "VALID", latitude = 50.1, longitude = -8.25,
+  series = "412", speed = 249.6, trainType = "ICE", tzn = "Tz9012", wagonClass = "SECOND",
+}
+update()
+local train = host.state.train
+eq(train.train, "ICE Tz9012", "ice train id without trip info")
+eq(train.speed, 249.6, "ice speed is km/h")
+eq(train.lat, 50.1, "latitude")
+eq(info(train, "info.internet"), "internet.HIGH", "ice internet")
+eq(train.next, nil, "no next stop without trip info")
+
+-- A response the parser cannot handle is logged and skipped; the service
+-- keeps going.
+host.routes[ICE_TRIP] = { trip = { stops = 5 } }
+update()
+eq(#host.logs, 1, "parser error is logged")
+eq(host.state.train.speed, 249.6, "and the rest is still published")
+
+local soon = (os.time() + 600) * 1000
+host.routes[ICE_TRIP] = {
+  trip = {
+    trainType = "ICE", vzn = "579",
+    stops = {
+      {
+        station = { name = "Frankfurt" }, info = { passed = true },
+        timetable = { scheduledDepartureTime = soon - 3600000, actualDepartureTime = soon - 3600000 },
+      },
+      {
+        station = { name = "Mannheim" }, info = { passed = false }, track = { scheduled = "3", actual = "4" },
+        timetable = { scheduledArrivalTime = soon, actualArrivalTime = soon + 300000 },
+      },
+      { station = { name = "Basel SBB" }, info = { passed = false }, timetable = { scheduledArrivalTime = soon + 3600000 } },
+    },
+  },
+}
+update()
+train = host.state.train
+eq(train.train, "ICE 579", "ice train number from the trip")
+eq(#train.stops, 3, "ice stops")
+eq(train.next, 2, "ice next stop")
+eq(train.stops[2].name, "Mannheim", "ice stop name")
+eq(train.stops[2].delay, 5, "ice delay in minutes")
+eq(train.stops[2].track, "4", "ice actual track")
+eq(train.stops[2].arrival, soon // 1000 + 300, "ice actual arrival")
+eq(train.stops[3].delay, 0, "on time without an actual arrival")
+eq(#train.history, 3, "speed history")
+eq(train.max, 249.6, "top speed")
+
+local before = #host.requests
+update()
+eq(#host.requests, before + 1, "stops are not fetched on every refresh")
+eq(host.state.train.next, 2, "stops are kept between their fetches")
+
+host.routes[ICE_STATUS] = { connection = true, speed = {}, latitude = {} }
+update()
+eq(host.state.train.speed, 0, "junk fields are tolerated")
+host.routes[ICE_STATUS] = nil
+update()
+eq(host.state.train.stale, true, "a failure keeps the last data as stale")
+eq(host.state.train.train, "ICE 579", "stale data is still there")
+update()
+update()
+eq(host.state.train.error, true, "error after repeated failures")
+eq(host.state.train.speed, nil, "no data once it is an error")
+host.routes[ICE_STATUS] = { connection = false, speed = 100 }
+update()
+eq(host.state.train.error, nil, "recovers")
+eq(host.state.train.stale, nil, "fresh data is not stale")
+eq(info(host.state.train, "info.internet"), "internet.none", "ice without internet")
+
+host.config.ice_enabled = false
+before = #host.requests
+onConfigChanged()
+eq(next(host.state.train), nil, "disabled train is hidden")
+update()
+eq(#host.requests, before, "disabled train is not fetched")
+eq(host.interval, 60000, "idles on a disabled train")
+
+---- TGV
+
+host.ssid = "_WIFI_LYRIA"
+host.routes[TGV_GPS] = { speed = 50, altitude = 432.4, latitude = 47, longitude = 7, satellites = 9 }
+update()
+train = host.state.train
+eq(train.train, "TGV", "tgv without travel info")
+eq(train.speed, 180, "tgv speed is converted from m/s")
+eq(info(train, "info.altitude"), "432 m", "tgv altitude")
+eq(train.stops, nil, "no stops without travel info")
+eq(#train.history, 1, "history starts over on a new train")
+
+local function iso(time)
+  return os.date("!%Y-%m-%dT%H:%M:%SZ", time)
+end
+local now = os.time()
+host.routes[TGV_TRAVEL] = {
+  identification = "9212",
+  stopOvers = {
+    { node = { metadatas = { { title = "Paris" } } }, schedule = { initialDepartureDate = iso(now - 3600), realDepartureDate = iso(now - 3500) } },
+    { node = { metadatas = { { title = "Dijon" } } }, schedule = {
+      initialArrivalDate = iso(now + 600), realArrivalDate = iso(now + 720),
+      initialDepartureDate = iso(now + 700), realDepartureDate = iso(now + 820),
+    } },
+    { node = { metadatas = {} }, schedule = { initialArrivalDate = iso(now + 7200) } },
+  },
+}
+update()
+train = host.state.train
+eq(train.train, "9212", "tgv train id")
+eq(train.next, 2, "tgv next stop is found by time")
+eq(train.stops[2].name, "Dijon", "tgv stop name")
+eq(train.stops[2].delay, 2, "tgv delay in minutes")
+eq(train.stops[3].name, "stop.unknown", "tgv stop without a name")
+
+---- Eurostar and the data allowance
+
+local function eurostar(used)
+  host.routes["https://www.ombord.info/api/jsonp/position/"] = "(position);"
+  host.routes["https://www.ombord.info/api/jsonp/user/"] = "(user);"
+  host.jsonp.position =
+    { speed = "80", altitude = "12.6", latitude = "51.5", longitude = "0.1", satellites = "7", cmg = "123.456", mode = "3" }
+  host.jsonp.user = { data_total_used = tostring(used), data_total_limit = "1000000000" }
+  host.ssid = "EurostarTrainsWiFi"
+  host.monitor("wlan0: connected")
+  return host.state.train
+end
+
+train = eurostar(500000000)
+eq(train.speed, 288, "eurostar speed is converted from m/s")
+eq(info(train, "info.heading"), "123°", "heading")
+eq(train.data.remaining, 50, "data remaining")
+eq(#host.notifications, 0, "no warning with plenty of data")
+
+-- Stay on the train: the allowance comes back every sixth refresh.
+local function later(used)
+  host.jsonp.user = { data_total_used = tostring(used), data_total_limit = "1000000000" }
+  for _ = 1, 6 do
+    update()
+  end
+  return host.state.train
+end
+
+eq(math.round(later(960000000).data.remaining), 4, "allowance is refreshed")
+eq(#host.notifications, 1, "warns at the threshold")
+eq(host.notifications[1].title, "notify.low_data.title", "warning title")
+later(970000000)
+eq(#host.notifications, 1, "warns once")
+later(920000000)
+later(960000000)
+eq(#host.notifications, 1, "no new warning inside the 5% hysteresis")
+later(800000000)
+later(960000000)
+eq(#host.notifications, 2, "warns again after recovering")
+
+host.ssid = nil
+host.monitor("wlan0: disconnected")
+host.jsonp.user = { data_total_used = "0", data_total_limit = "0" }
+host.ssid = "EurostarTrainsWiFi"
+host.monitor("wlan0: connected")
+eq(host.state.train.type, "eurostar", "back on the eurostar")
+eq(host.state.train.data, nil, "no data card without a limit")
+
+host.ssid = nil
+host.monitor("wlan0: disconnected")
+eq(next(host.state.train), nil, "leaving the train clears the state")
+eq(#host.logs, 1, "no further parser errors")
+
+print("ok")

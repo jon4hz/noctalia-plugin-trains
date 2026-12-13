@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "ice_enabled": {
+      "label": "ICE",
+      "description": "Infos von ICE-Zügen abrufen (WIFIonICE)."
+    },
+    "tgv_enabled": {
+      "label": "TGV Lyria",
+      "description": "Infos von TGV-Lyria-Zügen abrufen (_WIFI_LYRIA)."
+    },
+    "eurostar_enabled": {
+      "label": "Eurostar",
+      "description": "Infos von Eurostar-Zügen abrufen (EurostarTrainsWiFi)."
+    },
+    "refresh_interval": {
+      "label": "Aktualisierungsintervall (Sekunden)",
+      "description": "Wie oft die Zugdaten im Zug aktualisiert werden."
+    },
+    "low_data_threshold": {
+      "label": "Schwelle für wenig Daten (%)",
+      "description": "Benachrichtigen, wenn das verbleibende WLAN-Datenvolumen auf diesen Prozentsatz fällt."
+    },
+    "unit": {
+      "label": "Geschwindigkeitseinheit",
+      "description": "Einheit, in der die Geschwindigkeit angezeigt wird."
+    },
+    "display": {
+      "label": "In der Leiste anzeigen",
+      "description": "Was das Widget in der Leiste zeigt. Ohne Haltestellen vom Zug wird die Geschwindigkeit gezeigt.",
+      "options": {
+        "speed": "Geschwindigkeit",
+        "next_stop": "Nächster Halt"
+      }
+    }
+  },
+  "unit": {
+    "kmh": "km/h",
+    "mph": "mph"
+  },
+  "label": {
+    "train": "Zug",
+    "speed": "Geschwindigkeit",
+    "next_stop": "Nächster Halt",
+    "data": "Daten"
+  },
+  "widget": {
+    "error": "Fehler"
+  },
+  "error": {
+    "fetch": "Zugdaten konnten nicht abgerufen werden"
+  },
+  "panel": {
+    "wifi": "{name} WLAN",
+    "not_on_train": "Nicht im Zug",
+    "settings": "Einstellungen",
+    "idle": "Verbinde dich mit einem ICE-, TGV-Lyria- oder Eurostar-WLAN.",
+    "stale": "Das Portal antwortet nicht, zeige die letzten bekannten Daten.",
+    "max_speed": "max. {speed} {unit}",
+    "open_map": "In OpenStreetMap öffnen"
+  },
+  "stop": {
+    "unknown": "Unbekannter Bahnhof",
+    "track": "Gleis {track}",
+    "more": "+{count} weitere"
+  },
+  "data": {
+    "left": "{percent}% übrig",
+    "used": "{used} / {total} MB verbraucht"
+  },
+  "info": {
+    "trainset": "Triebzug",
+    "series": "Baureihe",
+    "class": "Klasse",
+    "gps": "GPS",
+    "internet": "Internet",
+    "altitude": "Höhe",
+    "satellites": "Satelliten",
+    "heading": "Richtung",
+    "gps_mode": "GPS-Modus"
+  },
+  "internet": {
+    "none": "Keine Verbindung",
+    "HIGH": "Gute Verbindung",
+    "MIDDLE": "Mittlere Verbindung",
+    "LOW": "Schlechte Verbindung",
+    "NO_INFO": "Unbekannte Verbindung"
+  },
+  "notify": {
+    "low_data": {
+      "title": "Wenig Datenvolumen",
+      "body": "Nur noch {remaining}% deines Datenvolumens im Zug übrig ({used} / {total} MB verbraucht)."
+    }
+  }
+}

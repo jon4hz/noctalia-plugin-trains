@@ -1,0 +1,90 @@
+id = "jon4hz/trains"
+name = "Trains"
+version = "0.1.0"
+plugin_api = 55 # ui.ring
+author = "jon4hz"
+license = "GPL-3.0-or-later"
+icon = "train"
+description = "Speed and position of your train while you are on an ICE, TGV Lyria or Eurostar WiFi."
+tags = ["bar", "panel", "indicator"]
+dependencies = ["nmcli", "xdg-open"]
+
+[[setting]]
+key = "ice_enabled"
+type = "bool"
+label_key = "settings.ice_enabled.label"
+description_key = "settings.ice_enabled.description"
+default = true
+
+[[setting]]
+key = "tgv_enabled"
+type = "bool"
+label_key = "settings.tgv_enabled.label"
+description_key = "settings.tgv_enabled.description"
+default = true
+
+[[setting]]
+key = "eurostar_enabled"
+type = "bool"
+label_key = "settings.eurostar_enabled.label"
+description_key = "settings.eurostar_enabled.description"
+default = true
+
+[[setting]]
+key = "refresh_interval"
+type = "int"
+label_key = "settings.refresh_interval.label"
+description_key = "settings.refresh_interval.description"
+default = 5
+min = 1
+max = 600
+
+[[setting]]
+key = "low_data_threshold"
+type = "int"
+label_key = "settings.low_data_threshold.label"
+description_key = "settings.low_data_threshold.description"
+default = 5
+min = 0
+max = 100
+visible_when = { key = "eurostar_enabled", values = ["true"] }
+
+[[setting]]
+key = "unit"
+type = "select"
+label_key = "settings.unit.label"
+description_key = "settings.unit.description"
+default = "kmh"
+options = [
+  { value = "kmh", label_key = "unit.kmh" },
+  { value = "mph", label_key = "unit.mph" },
+]
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "widget"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "display"
+  type = "select"
+  label_key = "settings.display.label"
+  description_key = "settings.display.description"
+  default = "speed"
+  options = [
+    { value = "speed", label_key = "settings.display.options.speed" },
+    { value = "next_stop", label_key = "settings.display.options.next_stop" },
+  ]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 360
+height = "content"
+max_height = 640
+placement = "attached"
+position = "auto"
+open_near_click = true

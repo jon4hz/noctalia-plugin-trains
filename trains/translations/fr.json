@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "ice_enabled": {
+      "label": "ICE",
+      "description": "Récupérer les infos des trains ICE (WIFIonICE)."
+    },
+    "tgv_enabled": {
+      "label": "TGV Lyria",
+      "description": "Récupérer les infos des trains TGV Lyria (_WIFI_LYRIA)."
+    },
+    "eurostar_enabled": {
+      "label": "Eurostar",
+      "description": "Récupérer les infos des trains Eurostar (EurostarTrainsWiFi)."
+    },
+    "refresh_interval": {
+      "label": "Intervalle d'actualisation (secondes)",
+      "description": "Fréquence d'actualisation des données à bord d'un train."
+    },
+    "low_data_threshold": {
+      "label": "Seuil de données faibles (%)",
+      "description": "Notifier quand le volume de données WiFi restant tombe à ce pourcentage."
+    },
+    "unit": {
+      "label": "Unité de vitesse",
+      "description": "Unité dans laquelle la vitesse est affichée."
+    },
+    "display": {
+      "label": "Afficher dans la barre",
+      "description": "Ce que le widget affiche dans la barre. Sans arrêts fournis par le train, la vitesse est affichée.",
+      "options": {
+        "speed": "Vitesse",
+        "next_stop": "Prochain arrêt"
+      }
+    }
+  },
+  "unit": {
+    "kmh": "km/h",
+    "mph": "mph"
+  },
+  "label": {
+    "train": "Train",
+    "speed": "Vitesse",
+    "next_stop": "Prochain arrêt",
+    "data": "Données"
+  },
+  "widget": {
+    "error": "Erreur"
+  },
+  "error": {
+    "fetch": "Impossible de récupérer les données du train"
+  },
+  "panel": {
+    "wifi": "WiFi {name}",
+    "not_on_train": "Pas dans un train",
+    "settings": "Paramètres",
+    "idle": "Connectez-vous à un WiFi ICE, TGV Lyria ou Eurostar.",
+    "stale": "Le portail ne répond pas, affichage des dernières données connues.",
+    "max_speed": "max. {speed} {unit}",
+    "open_map": "Ouvrir dans OpenStreetMap"
+  },
+  "stop": {
+    "unknown": "Gare inconnue",
+    "track": "Voie {track}",
+    "more": "+{count} de plus"
+  },
+  "data": {
+    "left": "{percent} % restants",
+    "used": "{used} / {total} Mo utilisés"
+  },
+  "info": {
+    "trainset": "Rame",
+    "series": "Série",
+    "class": "Classe",
+    "gps": "GPS",
+    "internet": "Internet",
+    "altitude": "Altitude",
+    "satellites": "Satellites",
+    "heading": "Cap",
+    "gps_mode": "Mode GPS"
+  },
+  "internet": {
+    "none": "Aucune connexion",
+    "HIGH": "Bonne connexion",
+    "MIDDLE": "Connexion moyenne",
+    "LOW": "Connexion faible",
+    "NO_INFO": "Connexion inconnue"
+  },
+  "notify": {
+    "low_data": {
+      "title": "Données presque épuisées",
+      "body": "Il ne reste que {remaining} % de vos données à bord ({used} / {total} Mo utilisés)."
+    }
+  }
+}
