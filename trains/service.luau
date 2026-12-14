@@ -4,7 +4,7 @@
 -- on-board portal for the train's data every refresh interval. Published as
 -- the `train` state key:
 --
---   {}                       not on a train
+--   {}                       not on a train (the `demo` setting fakes one)
 --   { type, error = true }   on a train, the portal keeps failing
 --   { type, train, speed, lat?, lon?, info, stops?, next?, data?,
 --     history, max, stale? }
@@ -154,6 +154,9 @@ local function fetch()
     publish(data)
   end
 
+  if c.kind == "demo" then
+    return done(T.demo(c.ticks), wantExtra and T.demoTrip(os.time()) or nil)
+  end
   get(source.url, function(body)
     local data = body and parse(source.parse, body)
     if not data or not wantExtra then
@@ -180,6 +183,9 @@ function detect()
     local kind = res.exitCode == 0 and T.detect(res.stdout) or nil
     if kind and not noctalia.getConfig(`{kind}_enabled`) then
       kind = nil
+    end
+    if noctalia.getConfig("demo") then
+      kind = "demo"
     end
     if kind ~= (conn and conn.kind) then
       conn = kind and { kind = kind, extra = {}, failures = 0, history = {}, max = 0, ticks = 0 } or nil

@@ -31,6 +31,10 @@
         "speed": "Vitesse",
         "next_stop": "Prochain arrêt"
       }
+    },
+    "demo": {
+      "label": "Mode démo",
+      "description": "Affiche un train fictif même hors d'un train, pour essayer le widget et le panneau."
     }
   },
   "unit": {

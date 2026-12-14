@@ -31,6 +31,10 @@
         "speed": "Speed",
         "next_stop": "Next stop"
       }
+    },
+    "demo": {
+      "label": "Demo mode",
+      "description": "Show a made-up train even when you are not on one, to try out the widget and the panel."
     }
   },
   "unit": {

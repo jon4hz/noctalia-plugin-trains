@@ -60,6 +60,14 @@ options = [
   { value = "mph", label_key = "unit.mph" },
 ]
 
+[[setting]]
+key = "demo"
+type = "bool"
+label_key = "settings.demo.label"
+description_key = "settings.demo.description"
+default = false
+advanced = true
+
 [[service]]
 id = "service"
 entry = "service.luau"

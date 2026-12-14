@@ -221,4 +221,20 @@ host.monitor("wlan0: disconnected")
 eq(next(host.state.train), nil, "leaving the train clears the state")
 eq(#host.logs, 1, "no further parser errors")
 
+---- demo mode
+
+before = #host.requests
+host.config.demo = true
+onConfigChanged()
+train = host.state.train
+eq(train.type, "demo", "demo mode shows a train off the train")
+eq(train.stops[train.next].name, "Mannheim Hbf", "demo next stop")
+eq(train.stops[train.next].delay, 5, "demo delay")
+update()
+eq(#host.state.train.history, 2, "demo keeps refreshing")
+eq(#host.requests, before, "demo mode asks no portal")
+host.config.demo = false
+onConfigChanged()
+eq(next(host.state.train), nil, "demo mode off hides it again")
+
 print("ok")

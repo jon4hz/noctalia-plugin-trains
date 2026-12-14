@@ -5,7 +5,7 @@
 local T = require("./lib/trains.luau")
 local tr = noctalia.tr
 
-local NAMES = { ice = "ICE", tgv = "TGV Lyria", eurostar = "Eurostar" }
+local NAMES = { ice = "ICE", tgv = "TGV Lyria", eurostar = "Eurostar", demo = "Demo" }
 local MORE_STOPS = 5 -- stops listed after the next one
 
 local state = noctalia.state.get("train")

@@ -56,6 +56,7 @@ Open **Settings → Plugins → Trains** (the gear on the plugin's row).
 | Refresh interval | 5 seconds | 1 to 600, only while on a train |
 | Low data threshold | 5 % | Remaining data allowance that triggers the notification |
 | Speed unit | km/h | km/h or mph |
+| Demo mode (advanced) | off | Shows a made-up train when you are not on one |
 
 The bar widget has one setting of its own, **Show in the bar**: the speed
 (default) or the next stop.

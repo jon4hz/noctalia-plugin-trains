@@ -82,7 +82,7 @@ function T.isoTime(text)
   })
   local sign, offsetHours, offsetMinutes = string.match(rest, "([+-])(%d%d):?(%d%d)$")
   if sign then
-    time -= (sign == "+" and 1 or -1) * (tonumber(offsetHours) * 3600 + tonumber(offsetMinutes) * 60)
+    time -= (sign == "+" and 1 or -1) * ((tonumber(offsetHours) :: number) * 3600 + (tonumber(offsetMinutes) :: number) * 60)
   end
   return time
 end
@@ -223,9 +223,10 @@ end
 -- in m/s)
 function T.eurostar(position)
   local info = {}
-  row(info, "info.altitude", tonumber(position.altitude) and `{math.round(tonumber(position.altitude))} m`)
+  local altitude, heading = tonumber(position.altitude), tonumber(position.cmg)
+  row(info, "info.altitude", altitude and `{math.round(altitude)} m`)
   row(info, "info.satellites", position.satellites)
-  row(info, "info.heading", tonumber(position.cmg) and string.format("%.0f°", tonumber(position.cmg)))
+  row(info, "info.heading", heading and string.format("%.0f°", heading))
   row(info, "info.gps_mode", position.mode)
   return {
     train = "Eurostar",
@@ -244,6 +245,30 @@ function T.eurostarUser(user)
     return {}
   end
   return { data = { used = used, total = total, remaining = (total - used) / total * 100 } }
+end
+
+---- demo
+
+-- A made-up train for looking at the widget and the panel at home.
+function T.demo(tick)
+  return {
+    train = "ICE 579",
+    speed = 200 + 90 * math.sin(tick / 4),
+    lat = 49.4875 - tick * 0.001,
+    lon = 8.466,
+    info = { { tr("info.trainset"), "Tz9012" }, { tr("info.series"), "412" }, { tr("info.internet"), tr("internet.HIGH") } },
+  }
+end
+
+function T.demoTrip(now)
+  local stops = {}
+  for index, name in { "Frankfurt(Main)Hbf", "Mannheim Hbf", "Karlsruhe Hbf", "Offenburg", "Freiburg(Breisgau) Hbf", "Basel Bad Bf", "Basel SBB" } do
+    local scheduled = now + (index - 2) * 1500 + 420
+    local entry = stop(name, scheduled, scheduled + (index < 5 and 300 or 0), scheduled + 120, nil)
+    entry.track = tostring(index + 2)
+    table.insert(stops, entry)
+  end
+  return { stops = stops, data = { used = 6.2e8, total = 1e9, remaining = 38 } }
 end
 
 return T

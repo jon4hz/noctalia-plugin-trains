@@ -2,7 +2,7 @@
 -- responses per URL, notifications and the shared state store.
 
 local host = {
-  config = { ice_enabled = true, tgv_enabled = true, eurostar_enabled = true, refresh_interval = 5, low_data_threshold = 5 },
+  config = { ice_enabled = true, tgv_enabled = true, eurostar_enabled = true, refresh_interval = 5, low_data_threshold = 5, demo = false },
   monitor = nil, -- the `nmcli monitor` line callback
   logs = {},
   ssid = nil,

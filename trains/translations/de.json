@@ -31,6 +31,10 @@
         "speed": "Geschwindigkeit",
         "next_stop": "Nächster Halt"
       }
+    },
+    "demo": {
+      "label": "Demomodus",
+      "description": "Zeigt einen erfundenen Zug, auch wenn du in keinem sitzt, um Widget und Panel auszuprobieren."
     }
   },
   "unit": {
