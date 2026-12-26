@@ -29,12 +29,18 @@
       "description": "What the bar widget shows. Falls back to the speed when the train does not tell its stops.",
       "options": {
         "speed": "Speed",
-        "next_stop": "Next stop"
+        "next_stop": "Next stop",
+        "speed_next_stop": "Speed and next stop",
+        "destination": "ETA at the destination"
       }
     },
     "demo": {
       "label": "Demo mode",
       "description": "Show a made-up train even when you are not on one, to try out the widget and the panel."
+    },
+    "arrival_notice": {
+      "label": "Arrival notice (minutes)",
+      "description": "Notify this long before the destination chosen in the panel. 0 turns it off."
     }
   },
   "unit": {
@@ -45,7 +51,9 @@
     "train": "Train",
     "speed": "Speed",
     "next_stop": "Next stop",
-    "data": "Data"
+    "data": "Data",
+    "now_at": "Now at",
+    "destination": "Destination"
   },
   "widget": {
     "error": "Error"
@@ -60,12 +68,22 @@
     "idle": "Connect to an ICE, TGV Lyria or Eurostar WiFi.",
     "stale": "The portal is not answering, showing the last known data.",
     "max_speed": "max {speed} {unit}",
-    "open_map": "Open in OpenStreetMap"
+    "open_map": "Open in OpenStreetMap",
+    "time_left": "in {time}",
+    "progress": "{percent}% of the trip",
+    "choose": "Click a stop to make it your destination and get notified.",
+    "set_destination": "Set as destination",
+    "unset_destination": "Remove as destination"
   },
   "stop": {
     "unknown": "Unknown station",
     "track": "Platform {track}",
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "track_changed": "Platform {track} (was {old})",
+    "now_at": "Now at {stop}",
+    "cancelled": "Cancelled",
+    "additional": "extra stop",
+    "less": "Show less"
   },
   "data": {
     "left": "{percent}% left",
@@ -93,6 +111,20 @@
     "low_data": {
       "title": "Low Data Warning",
       "body": "Only {remaining}% of your train data remaining ({used} / {total} MB used)."
+    },
+    "arriving": {
+      "title": "Almost there",
+      "body": "{stop} in {time}"
+    },
+    "cancelled": {
+      "title": "Your stop is cancelled",
+      "body": "The train no longer stops at {stop}."
+    },
+    "track": {
+      "title": "Platform changed"
+    },
+    "delay": {
+      "title": "More delay"
     }
   }
 }

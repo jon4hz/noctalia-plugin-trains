@@ -29,12 +29,18 @@
       "description": "Ce que le widget affiche dans la barre. Sans arrêts fournis par le train, la vitesse est affichée.",
       "options": {
         "speed": "Vitesse",
-        "next_stop": "Prochain arrêt"
+        "next_stop": "Prochain arrêt",
+        "speed_next_stop": "Vitesse et prochain arrêt",
+        "destination": "Arrivée à destination"
       }
     },
     "demo": {
       "label": "Mode démo",
       "description": "Affiche un train fictif même hors d'un train, pour essayer le widget et le panneau."
+    },
+    "arrival_notice": {
+      "label": "Avis d'arrivée (minutes)",
+      "description": "Notifier ce délai avant la destination choisie dans le panneau. 0 pour désactiver."
     }
   },
   "unit": {
@@ -45,7 +51,9 @@
     "train": "Train",
     "speed": "Vitesse",
     "next_stop": "Prochain arrêt",
-    "data": "Données"
+    "data": "Données",
+    "now_at": "Actuellement à",
+    "destination": "Destination"
   },
   "widget": {
     "error": "Erreur"
@@ -60,12 +68,22 @@
     "idle": "Connectez-vous à un WiFi ICE, TGV Lyria ou Eurostar.",
     "stale": "Le portail ne répond pas, affichage des dernières données connues.",
     "max_speed": "max. {speed} {unit}",
-    "open_map": "Ouvrir dans OpenStreetMap"
+    "open_map": "Ouvrir dans OpenStreetMap",
+    "time_left": "dans {time}",
+    "progress": "{percent} % du trajet",
+    "choose": "Cliquez sur un arrêt pour en faire votre destination et être notifié.",
+    "set_destination": "Choisir comme destination",
+    "unset_destination": "Retirer la destination"
   },
   "stop": {
     "unknown": "Gare inconnue",
     "track": "Voie {track}",
-    "more": "+{count} de plus"
+    "more": "+{count} de plus",
+    "track_changed": "Voie {track} (au lieu de {old})",
+    "now_at": "Actuellement à {stop}",
+    "cancelled": "Supprimé",
+    "additional": "arrêt supplémentaire",
+    "less": "Afficher moins"
   },
   "data": {
     "left": "{percent} % restants",
@@ -93,6 +111,20 @@
     "low_data": {
       "title": "Données presque épuisées",
       "body": "Il ne reste que {remaining} % de vos données à bord ({used} / {total} Mo utilisés)."
+    },
+    "arriving": {
+      "title": "Bientôt arrivé",
+      "body": "{stop} dans {time}"
+    },
+    "cancelled": {
+      "title": "Votre arrêt est supprimé",
+      "body": "Le train ne dessert plus {stop}."
+    },
+    "track": {
+      "title": "Changement de voie"
+    },
+    "delay": {
+      "title": "Retard en hausse"
     }
   }
 }

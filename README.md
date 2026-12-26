@@ -5,12 +5,17 @@ traaaains, for the [Noctalia](https://noctalia.dev) shell (v5). Ported from
 
 ## Features
 
-- **Bar widget**: the speed of your train, or its next stop. Only visible
+- **Bar widget**: the speed of your train, its next stop, both, or the ETA at
+  your destination. Only visible
   while you are connected to an ICE (`WIFIonICE`), TGV Lyria (`_WIFI_LYRIA`)
   or Eurostar (`EurostarTrainsWiFi`) WiFi
 - **Panel**: click the widget for a speed graph, the position (click it for
   a map) and whatever else the on-board portal knows (series, altitude, ...)
-- **Next stops** (ICE, TGV Lyria): arrival times, delays and the platform
+- **Next stops** (ICE, TGV Lyria): arrival times, delays and the platform,
+  plus platform changes, cancelled and extra stops on newer ICE portals
+- **Destination**: the ETA and time left to the last stop. Click another stop in
+  the panel to make it your destination and get notified shortly before it, and
+  when it is cancelled, changes platform or gets another 5 minutes of delay
 - **Eurostar data allowance**: usage in the panel and a notification when it
   runs low
 - Follows NetworkManager instead of polling, so it does nothing off the train
@@ -55,11 +60,12 @@ Open **Settings → Plugins → Trains** (the gear on the plugin's row).
 | ICE, TGV Lyria, Eurostar | on | Which trains to fetch infos from |
 | Refresh interval | 5 seconds | 1 to 600, only while on a train |
 | Low data threshold | 5 % | Remaining data allowance that triggers the notification |
+| Arrival notice | 10 minutes | How long before the chosen destination to notify, 0 is off |
 | Speed unit | km/h | km/h or mph |
 | Demo mode (advanced) | off | Shows a made-up train when you are not on one |
 
 The bar widget has one setting of its own, **Show in the bar**: the speed
-(default) or the next stop.
+(default), the next stop, both, or the ETA at the destination.
 
 ## Commands
 

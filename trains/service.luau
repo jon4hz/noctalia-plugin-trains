@@ -6,12 +6,16 @@
 --
 --   {}                       not on a train (the `demo` setting fakes one)
 --   { type, error = true }   on a train, the portal keeps failing
---   { type, train, speed, lat?, lon?, info, stops?, next?, data?,
---     history, max, stale? }
+--   { type, train, speed, lat?, lon?, info, stops?, next?, destination?,
+--     chosen?, progress?, data?, history, max, stale? }
 --
--- speed, history and max are km/h, next is the index of the next stop and
--- stale marks the last good data while the portal is failing. See
--- lib/trains.luau for the rest.
+-- speed, history and max are km/h, next and destination are indexes of stops,
+-- chosen tells whether the user picked the destination and stale marks the
+-- last good data while the portal is failing. See lib/trains.luau for the
+-- rest.
+--
+-- The panel sets the `destination` state key to { train, stop } (names), or
+-- {} to go back to the last stop. A chosen destination gets notifications.
 --
 -- IPC: noctalia msg plugin jon4hz/trains:service all refresh
 
@@ -55,12 +59,16 @@ local NMCLI = { "nmcli", "-t", "-f", "active,ssid", "device", "wifi", "list", "-
 local EXTRA_EVERY = 6 -- refreshes between two fetches of the stops / data allowance
 local MAX_FAILURES = 3 -- failed refreshes in a row before the last good data is dropped
 local HISTORY = 120 -- speed samples kept for the panel's graph
+local DELAY_STEP = 5 -- minutes the delay has to grow for another notification
 local IDLE_INTERVAL = 60000 -- WiFi check off the train, should `nmcli monitor` have died
 
 -- Everything known about the current stay on a train WiFi, nil off the train.
 local conn = nil
 local detecting = false
 local detectAgain = false
+-- What was last said about the chosen destination. Not part of conn, so losing
+-- the WiFi for a moment does not repeat notifications.
+local watched = nil
 
 local function publish(state)
   noctalia.state.set("train", state)
@@ -121,6 +129,51 @@ local function checkLowData(c, data)
   end
 end
 
+-- Notifies about changes at the chosen destination and shortly before it.
+local function checkDestination(data)
+  if not data.chosen then
+    return
+  end
+  local stop = data.stops[data.destination]
+  local key = `{data.train}/{stop.name}`
+  local left = stop.arrival and stop.arrival - os.time()
+  local soon = left ~= nil and left <= noctalia.getConfig("arrival_notice") * 60
+  if not watched or watched.key ~= key then
+    watched = { key = key, delay = stop.delay, track = stop.track, cancelled = stop.cancelled, soon = soon }
+    return
+  end
+
+  local function notify(kind, body)
+    noctalia.notify(tr(`notify.{kind}.title`), body)
+  end
+  if stop.cancelled then
+    if not watched.cancelled then
+      notify("cancelled", tr("notify.cancelled.body", { stop = stop.name }))
+    end
+    watched.cancelled = true
+    return
+  end
+  watched.cancelled = false
+  if stop.track and watched.track and stop.track ~= watched.track then
+    notify("track", `{stop.name} · {T.track(stop)}`)
+  end
+  watched.track = stop.track or watched.track
+  if stop.delay >= watched.delay + DELAY_STEP then
+    notify("delay", `{stop.name} · {T.arrival(stop)}`)
+    watched.delay = stop.delay
+  end
+  watched.delay = math.min(watched.delay, stop.delay)
+  if soon and not watched.soon and noctalia.getConfig("arrival_notice") > 0 then
+    watched.soon = true
+    local body = tr("notify.arriving.body", { stop = stop.name, time = T.duration(left) })
+    notify("arriving", stop.track and `{body} · {T.track(stop)}` or body)
+  end
+end
+
+local function setDestination(data)
+  data.destination, data.chosen = T.destination(data.stops, data.next, data.train, noctalia.state.get("destination"))
+end
+
 local detect
 
 local function fetch()
@@ -160,6 +213,8 @@ local function fetch()
     end
     data.type = c.kind
     data.next = T.nextStop(data.stops, os.time())
+    setDestination(data)
+    checkDestination(data)
     table.insert(c.history, data.speed)
     if #c.history > HISTORY then
       table.remove(c.history, 1)
@@ -248,6 +303,16 @@ function onIpc(event)
     update()
   end
 end
+
+noctalia.state.watch("destination", function()
+  watched = nil
+  local data = conn and conn.last
+  if data then
+    setDestination(data)
+    checkDestination(data)
+    publish(data)
+  end
+end)
 
 publish({})
 applyInterval()

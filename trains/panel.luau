@@ -6,9 +6,11 @@ local T = require("./lib/trains.luau")
 local tr = noctalia.tr
 
 local NAMES = { ice = "ICE", tgv = "TGV Lyria", eurostar = "Eurostar", demo = "Demo" }
-local MORE_STOPS = 5 -- stops listed after the next one
+local MORE_STOPS = 5 -- stops listed after the next one until expanded
 
 local state = noctalia.state.get("train")
+local expanded = false
+local toggleStops
 
 local function muted(text, props)
   props = props or {}
@@ -42,9 +44,9 @@ end
 
 local function header(train)
   local subtitle = train.type and tr("panel.wifi", { name = NAMES[train.type] }) or tr("panel.not_on_train")
-  local last = train.stops and train.stops[#train.stops]
+  local last = train.stops and T.lastStop(train.stops)
   if last then
-    subtitle ..= ` · → {last.name}`
+    subtitle ..= ` · → {train.stops[last].name}`
   end
   return ui.row({ align = "center", gap = 10 }, {
     ui.glyph({ name = "train", size = 22, color = "primary" }),
@@ -103,32 +105,127 @@ local function speedCard(train)
   return card({ key = "speed", gap = 6 }, children)
 end
 
+-- Makes the stop the destination, or the last stop again if it already is.
+local function choose(train, index)
+  local chosen = train.chosen and train.destination == index
+  noctalia.state.set("destination", chosen and {} or { train = train.train, stop = train.stops[index].name })
+end
+
+local function destinationCard(train)
+  local stop = train.stops[train.destination]
+  local children = {
+    title("flag", tr("label.destination")),
+    ui.row({ gap = 8, align = "end" }, {
+      ui.label({ text = stop.name, fontSize = 18, fontWeight = "bold", flexGrow = 1, maxLines = 1 }),
+      ui.label({
+        text = stop.cancelled and tr("stop.cancelled") or T.arrival(stop),
+        fontSize = 18,
+        fontWeight = "bold",
+        color = (stop.cancelled or stop.delay > 0) and "error" or "primary",
+      }),
+    }),
+  }
+  if stop.arrival and not stop.cancelled then
+    local left = tr("panel.time_left", { time = T.duration(stop.arrival - os.time()) })
+    table.insert(children, muted(stop.track and `{left} · {T.track(stop)}` or left))
+  end
+  if train.progress then
+    table.insert(children, ui.row({ gap = 8, align = "center" }, {
+      ui.progress({ progress = train.progress, fill = "primary", track = "on_surface/0.14", radius = 3, height = 6, flexGrow = 1 }),
+      muted(tr("panel.progress", { percent = tostring(math.round(train.progress * 100)) }), { fontSize = 12 }),
+    }))
+  end
+  if not train.chosen then
+    table.insert(children, muted(tr("panel.choose"), { fontSize = 12, maxLines = 2 }))
+  end
+  return card({ key = "destination", gap = 6 }, children)
+end
+
+local function stopRow(train, index)
+  local stop = train.stops[index]
+  local chosen = train.chosen and train.destination == index
+  local name = stop.additional and `{stop.name} ({tr("stop.additional")})` or stop.name
+  local children = {
+    ui.label({
+      text = name,
+      flexGrow = 1,
+      maxLines = 1,
+      color = chosen and "primary" or stop.cancelled and "on_surface_variant" or "on_surface",
+    }),
+  }
+  if stop.oldTrack and not stop.cancelled then
+    table.insert(children, ui.label({ text = T.track(stop), color = "error", fontSize = 12 }))
+  end
+  table.insert(children, ui.label({
+    text = stop.cancelled and tr("stop.cancelled") or T.arrival(stop),
+    color = (stop.cancelled or stop.delay > 0) and "error" or "on_surface_variant",
+  }))
+  local props = { key = `stop-{index}`, gap = 8, align = "center" }
+  if chosen or not stop.cancelled then
+    props.tooltip = tr(chosen and "panel.unset_destination" or "panel.set_destination")
+    props.onClick = function()
+      choose(train, index)
+    end
+  end
+  return ui.row(props, children)
+end
+
 local function stopsCard(train)
   local stops = train.stops
   local nextStop = stops[train.next]
-  local late = nextStop.delay > 0
   local when = T.arrival(nextStop)
-  if nextStop.track then
-    when ..= " · " .. tr("stop.track", { track = nextStop.track })
-  end
+  local track = T.track(nextStop)
+  local chosen = train.chosen and train.destination == train.next
   local children = {
-    title("route", tr("label.next_stop")),
-    ui.label({ text = nextStop.name, fontSize = 18, fontWeight = "bold", maxLines = 1 }),
-    ui.label({ text = when, color = late and "error" or "on_surface_variant" }),
+    title("route", tr(nextStop.here and "label.now_at" or "label.next_stop")),
+    ui.row({
+      key = "next",
+      tooltip = tr(chosen and "panel.unset_destination" or "panel.set_destination"),
+      onClick = function()
+        choose(train, train.next)
+      end,
+    }, {
+      ui.label({
+        text = nextStop.name,
+        fontSize = 18,
+        fontWeight = "bold",
+        flexGrow = 1,
+        maxLines = 1,
+        color = chosen and "primary" or "on_surface",
+      }),
+    }),
+    ui.label({
+      text = track and `{when} · {track}` or when,
+      color = (nextStop.delay > 0 or nextStop.oldTrack) and "error" or "on_surface_variant",
+    }),
   }
-  local last = math.min(#stops, train.next + MORE_STOPS)
+  for _, notice in nextStop.notices or {} do
+    table.insert(children, ui.label({ text = notice, color = "error", fontSize = 12, maxLines = 4 }))
+  end
+  local last = expanded and #stops or math.min(#stops, train.next + MORE_STOPS)
   if last > train.next then
     table.insert(children, ui.separator({ spacing = 4 }))
   end
+  local rows = {}
   for index = train.next + 1, last do
-    local stop = stops[index]
-    table.insert(children, ui.row({ key = `stop-{index}`, gap = 8 }, {
-      ui.label({ text = stop.name, flexGrow = 1, maxLines = 1 }),
-      ui.label({ text = T.arrival(stop), color = stop.delay > 0 and "error" or "on_surface_variant" }),
-    }))
+    table.insert(rows, stopRow(train, index))
   end
-  if last < #stops then
-    table.insert(children, muted(tr("stop.more", { count = tostring(#stops - last) }), { fontSize = 12 }))
+  if #rows > MORE_STOPS then
+    table.insert(children, ui.scroll({ key = "all-stops", gap = 6, height = 200 }, rows))
+  else
+    for _, item in rows do
+      table.insert(children, item)
+    end
+  end
+  local hidden = #stops - train.next - MORE_STOPS
+  if hidden > 0 then
+    local text = expanded and tr("stop.less") or tr("stop.more", { count = tostring(hidden) })
+    table.insert(children, ui.row({
+      key = "toggle-stops",
+      onClick = function()
+        toggleStops()
+      end,
+    }, { muted(text, { fontSize = 12 }) }))
   end
   return card({ key = "stops", gap = 6 }, children)
 end
@@ -174,6 +271,9 @@ local function render()
       table.insert(children, notice("stale", "wifi-off", tr("panel.stale"), "on_surface_variant"))
     end
     table.insert(children, speedCard(train))
+    if train.destination then
+      table.insert(children, destinationCard(train))
+    end
     if train.next then
       table.insert(children, stopsCard(train))
     end
@@ -185,6 +285,11 @@ local function render()
     end
   end
   panel.render(ui.column({ gap = 10 }, children))
+end
+
+function toggleStops()
+  expanded = not expanded
+  render()
 end
 
 noctalia.state.watch("train", function(value)

@@ -50,6 +50,15 @@ max = 100
 visible_when = { key = "eurostar_enabled", values = ["true"] }
 
 [[setting]]
+key = "arrival_notice"
+type = "int"
+label_key = "settings.arrival_notice.label"
+description_key = "settings.arrival_notice.description"
+default = 10
+min = 0
+max = 60
+
+[[setting]]
 key = "unit"
 type = "select"
 label_key = "settings.unit.label"
@@ -85,6 +94,8 @@ entry = "widget.luau"
   options = [
     { value = "speed", label_key = "settings.display.options.speed" },
     { value = "next_stop", label_key = "settings.display.options.next_stop" },
+    { value = "speed_next_stop", label_key = "settings.display.options.speed_next_stop" },
+    { value = "destination", label_key = "settings.display.options.destination" },
   ]
 
 [[panel]]

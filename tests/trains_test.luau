@@ -61,20 +61,42 @@ local iceTripBody = {
 }
 local iceTrip = T.iceTrip(iceTripBody)
 eq(iceTrip.train, "ICE 200", "new ice trip train")
-eq(#iceTrip.stops, 3, "cancelled stops are left out")
+eq(#iceTrip.stops, 4, "cancelled stops are kept")
+eq(iceTrip.stops[2].cancelled, true, "and marked")
 eq(iceTrip.stops[1].departure, 86400, "new ice trip departure")
 local iceNext = iceTrip.stops[T.nextStop(iceTrip.stops, 0)]
 eq(iceNext.name, "Offenburg", "new ice trip next stop is zero-based and skips cancelled ones")
 eq(iceNext.arrival, 86400 + 7500, "new ice trip arrival")
 eq(iceNext.delay, 5, "new ice trip delay")
 eq(iceNext.track, "4", "new ice trip actual track")
-eq(iceTrip.stops[3].track, "1", "new ice trip scheduled track")
+eq(iceNext.oldTrack, "3", "new ice trip changed track")
+eq(iceNext.here, false, "not at the next stop yet")
+eq(iceTrip.stops[4].track, "1", "new ice trip scheduled track")
+eq(iceTrip.stops[4].oldTrack, nil, "track did not change")
 iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = 2, 3
 iceTrip = T.iceTrip(iceTripBody)
 eq(iceTrip.stops[T.nextStop(iceTrip.stops, 0)].name, "Offenburg", "the stop the train stands at is not passed")
+eq(iceTrip.stops[3].here, true, "the train is at the stop")
 iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = nil, nil
 iceTrip = T.iceTrip(iceTripBody)
 eq(iceTrip.stops[T.nextStop(iceTrip.stops, 86400 + 8000)].name, "Karlsruhe", "new ice trip falls back to the time")
+
+---- destination
+
+eq(T.duration(301), "6 min", "started minutes count")
+eq(T.duration(7500), "2 h 05 min", "hours")
+eq(T.duration(-10), "0 min", "never negative")
+local line = { { name = "A", passed = true }, { name = "B" }, { name = "C" }, { name = "D", cancelled = true } }
+local function destination(choice)
+  local index, chosen = T.destination(line, 2, "ICE 1", choice)
+  return `{index} {chosen}`
+end
+eq(destination(nil), "3 false", "defaults to the last stop that is served")
+eq(destination({ train = "ICE 1", stop = "B" }), "2 true", "chosen stop")
+eq(destination({ train = "ICE 2", stop = "B" }), "3 false", "a choice is for one train")
+eq(destination({ train = "ICE 1", stop = "A" }), "3 false", "a passed stop is no destination")
+eq(destination({ train = "ICE 1", stop = "D" }), "4 true", "a cancelled choice is kept")
+eq(T.destination(line, nil, "ICE 1", nil), nil, "no destination at the end of the line")
 
 ---- service: not on a train
 
@@ -283,6 +305,47 @@ eq(train.stops[train.next].delay, 5, "demo delay")
 update()
 eq(#host.state.train.history, 2, "demo keeps refreshing")
 eq(#host.requests, before, "demo mode asks no portal")
+eq(train.stops[train.destination].name, "Basel SBB", "destination is the last stop")
+eq(#host.notifications, 2, "nothing to say about an unchosen destination")
+
+-- Changes at the chosen destination, driven through the demo train.
+local demoTrip = T.demoTrip
+local target
+T.demoTrip = function(now)
+  local trip = demoTrip(now)
+  for key, value in target or {} do
+    trip.stops[5][key] = value
+  end
+  return trip
+end
+local function notified(change, title, message)
+  target = change
+  local count = #host.notifications
+  for _ = 1, 6 do
+    update()
+  end
+  eq(#host.notifications - count, title and 1 or 0, message)
+  if title then
+    eq(host.notifications[#host.notifications].title, `notify.{title}.title`, message)
+  end
+end
+noctalia.state.set("destination", { train = "ICE 579", stop = "Freiburg(Breisgau) Hbf" })
+train = host.state.train
+eq(train.chosen, true, "choosing is applied at once")
+eq(train.destination, 5, "chosen destination")
+notified(nil, nil, "nothing changed")
+notified({ track = "12", oldTrack = "7" }, "track", "platform change")
+notified({ track = "12", delay = 3 }, nil, "a small delay is fine")
+notified({ track = "12", delay = 6 }, "delay", "delay")
+notified({ track = "12", delay = 8 }, nil, "delay notified once")
+notified({ track = "12", delay = 8, arrival = os.time() + 500 }, "arriving", "almost there")
+notified({ track = "12", delay = 8, arrival = os.time() + 400 }, nil, "almost there once")
+notified({ track = "12", cancelled = true }, "cancelled", "cancelled")
+notified({ track = "12", cancelled = true }, nil, "cancelled once")
+noctalia.state.set("destination", {})
+eq(host.state.train.chosen, false, "destination can be removed")
+T.demoTrip = demoTrip
+
 host.config.demo = false
 onConfigChanged()
 eq(next(host.state.train), nil, "demo mode off hides it again")

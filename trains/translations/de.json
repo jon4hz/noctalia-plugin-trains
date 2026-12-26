@@ -29,12 +29,18 @@
       "description": "Was das Widget in der Leiste zeigt. Ohne Haltestellen vom Zug wird die Geschwindigkeit gezeigt.",
       "options": {
         "speed": "Geschwindigkeit",
-        "next_stop": "Nächster Halt"
+        "next_stop": "Nächster Halt",
+        "speed_next_stop": "Geschwindigkeit und nächster Halt",
+        "destination": "Ankunft am Ziel"
       }
     },
     "demo": {
       "label": "Demomodus",
       "description": "Zeigt einen erfundenen Zug, auch wenn du in keinem sitzt, um Widget und Panel auszuprobieren."
+    },
+    "arrival_notice": {
+      "label": "Ankunftshinweis (Minuten)",
+      "description": "So lange vor dem im Panel gewählten Ziel benachrichtigen. 0 schaltet es aus."
     }
   },
   "unit": {
@@ -45,7 +51,9 @@
     "train": "Zug",
     "speed": "Geschwindigkeit",
     "next_stop": "Nächster Halt",
-    "data": "Daten"
+    "data": "Daten",
+    "now_at": "Jetzt in",
+    "destination": "Ziel"
   },
   "widget": {
     "error": "Fehler"
@@ -60,12 +68,22 @@
     "idle": "Verbinde dich mit einem ICE-, TGV-Lyria- oder Eurostar-WLAN.",
     "stale": "Das Portal antwortet nicht, zeige die letzten bekannten Daten.",
     "max_speed": "max. {speed} {unit}",
-    "open_map": "In OpenStreetMap öffnen"
+    "open_map": "In OpenStreetMap öffnen",
+    "time_left": "in {time}",
+    "progress": "{percent}% der Fahrt",
+    "choose": "Klicke auf einen Halt, um ihn als Ziel zu wählen und benachrichtigt zu werden.",
+    "set_destination": "Als Ziel wählen",
+    "unset_destination": "Nicht mehr als Ziel"
   },
   "stop": {
     "unknown": "Unbekannter Bahnhof",
     "track": "Gleis {track}",
-    "more": "+{count} weitere"
+    "more": "+{count} weitere",
+    "track_changed": "Gleis {track} (statt {old})",
+    "now_at": "Jetzt in {stop}",
+    "cancelled": "Fällt aus",
+    "additional": "Zusatzhalt",
+    "less": "Weniger anzeigen"
   },
   "data": {
     "left": "{percent}% übrig",
@@ -93,6 +111,20 @@
     "low_data": {
       "title": "Wenig Datenvolumen",
       "body": "Nur noch {remaining}% deines Datenvolumens im Zug übrig ({used} / {total} MB verbraucht)."
+    },
+    "arriving": {
+      "title": "Gleich da",
+      "body": "{stop} in {time}"
+    },
+    "cancelled": {
+      "title": "Dein Halt fällt aus",
+      "body": "Der Zug hält nicht mehr in {stop}."
+    },
+    "track": {
+      "title": "Gleiswechsel"
+    },
+    "delay": {
+      "title": "Mehr Verspätung"
     }
   }
 }

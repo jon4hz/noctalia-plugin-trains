@@ -8,9 +8,15 @@
 --
 -- and a slower "extra" response that is merged over it:
 --
---   { train?, stops? = { { name, arrival?, departure?, delay, track?, passed? } }, data? }
+--   { train?, stops? = { stop }, progress? (0 to 1), data? }
 --
--- Times are unix seconds, delay is in minutes.
+-- where a stop is
+--
+--   { name, arrival?, departure?, delay, track?, oldTrack?, passed?, here?,
+--     cancelled?, additional?, notices? = { text } }
+--
+-- oldTrack is the scheduled platform when it changed, here marks the stop the
+-- train is standing at. Times are unix seconds, delay is in minutes.
 
 local T = {}
 local tr = noctalia.tr
@@ -60,6 +66,32 @@ function T.arrival(stop)
   return stop.delay > 0 and `{text} (+{stop.delay})` or text
 end
 
+-- "2 h 05 min" or "5 min", started minutes count.
+function T.duration(seconds)
+  local minutes = math.max(0, math.ceil(seconds / 60))
+  if minutes < 60 then
+    return `{minutes} min`
+  end
+  return string.format("%d h %02d min", minutes // 60, minutes % 60)
+end
+
+-- "16:34 (+5) · 2 h 05 min", the arrival and how long it takes until then.
+function T.eta(stop, now)
+  if stop.cancelled then
+    return tr("stop.cancelled")
+  end
+  return stop.arrival and `{T.arrival(stop)} · {T.duration(stop.arrival - now)}` or T.arrival(stop)
+end
+
+-- "Platform 4", "Platform 4 (was 3)" when it changed, nil when unknown.
+function T.track(stop)
+  if not stop.track then
+    return nil
+  end
+  return stop.oldTrack and tr("stop.track_changed", { track = stop.track, old = stop.oldTrack })
+    or tr("stop.track", { track = stop.track })
+end
+
 ---- stops
 
 -- ISO 8601 to unix seconds, nil when it is not one. No offset means UTC.
@@ -103,19 +135,52 @@ local function stop(name, scheduledArrival, realArrival, scheduledDeparture, rea
   }
 end
 
+local function setTrack(entry, scheduled, actual)
+  scheduled, actual = text(scheduled), text(actual)
+  entry.track = actual or scheduled
+  entry.oldTrack = scheduled ~= entry.track and scheduled or nil
+end
+
 -- Index of the first stop the train has not left yet, nil at the end of the
--- line. Portals that do not say which stops are passed are judged by time.
+-- line. Cancelled stops do not count. Portals that do not say which stops are passed are judged by time.
 function T.nextStop(stops, now)
   for index, item in stops or {} do
     local passed = item.passed
     if passed == nil then
       passed = (item.departure or item.arrival or 0) < now
     end
-    if not passed then
+    if not passed and not item.cancelled then
       return index
     end
   end
   return nil
+end
+
+-- Index of the last stop the train really goes to.
+function T.lastStop(stops)
+  for index = #stops, 1, -1 do
+    if not stops[index].cancelled then
+      return index
+    end
+  end
+  return nil
+end
+
+-- Index of the destination and whether the user chose it. choice is
+-- { train, stop }; without one that is still ahead it is the last stop.
+function T.destination(stops, nextIndex, train, choice)
+  if not nextIndex then
+    return nil, false
+  end
+  if type(choice) == "table" and choice.train == train then
+    for index, item in stops do
+      local ahead = index >= nextIndex or (item.cancelled and not item.passed)
+      if ahead and item.name == choice.stop then
+        return index, true
+      end
+    end
+  end
+  return T.lastStop(stops), false
 end
 
 ---- ICE
@@ -160,25 +225,38 @@ end
 -- One event per stop: the departure of the first one, the arrival at the rest.
 function T.iceTrip(trip)
   -- Zero-based. The train stands at the current stop, if there is one.
-  local upcoming = tonumber(trip.actualCurrentStop) or tonumber(trip.actualNextStop)
+  local current = tonumber(trip.actualCurrentStop)
+  local upcoming = current or tonumber(trip.actualNextStop)
   local stops = {}
   for index, item in trip.stops do
-    if item.cancelled ~= true then
-      local scheduled, actual = T.isoTime(item.scheduledTime), T.isoTime(item.actualTime)
-      local entry
-      if item.eventType == "DEPARTURE" then
-        entry = stop(item.stationName, nil, nil, scheduled, actual)
-      else
-        entry = stop(item.stationName, scheduled, actual, nil, nil)
-      end
-      entry.track = text(item.actualPlatform) or text(item.scheduledPlatform)
-      if upcoming then
-        entry.passed = index - 1 < upcoming
-      end
-      table.insert(stops, entry)
+    local scheduled, actual = T.isoTime(item.scheduledTime), T.isoTime(item.actualTime)
+    local entry
+    if item.eventType == "DEPARTURE" then
+      entry = stop(item.stationName, nil, nil, scheduled, actual)
+    else
+      entry = stop(item.stationName, scheduled, actual, nil, nil)
     end
+    setTrack(entry, item.scheduledPlatform, item.actualPlatform)
+    entry.cancelled = item.cancelled == true
+    entry.additional = item.additional == true
+    entry.here = index - 1 == current
+    if upcoming then
+      entry.passed = index - 1 < upcoming
+    end
+    entry.notices = {}
+    for _, notice in type(item.notifications) == "table" and item.notifications or {} do
+      if type(notice) == "table" and text(notice.text) then
+        table.insert(entry.notices, text(notice.text))
+      end
+    end
+    table.insert(stops, entry)
   end
-  return { train = text(trip.displayValue), stops = stops }
+  local progress = tonumber(trip.progress)
+  return {
+    train = text(trip.displayValue),
+    stops = stops,
+    progress = progress and math.clamp(progress / 100, 0, 1),
+  }
 end
 
 -- https://iceportal.de/api1/rs/tripInfo/trip, the older version of the above
@@ -194,7 +272,9 @@ function T.iceTripInfo(body)
       seconds(timetable.scheduledDepartureTime),
       seconds(timetable.actualDepartureTime)
     )
-    entry.track = item.track and (text(item.track.actual) or text(item.track.scheduled))
+    if item.track then
+      setTrack(entry, item.track.scheduled, item.track.actual)
+    end
     entry.passed = item.info ~= nil and item.info.passed == true
     table.insert(stops, entry)
   end
@@ -290,10 +370,12 @@ function T.demoTrip(now)
   for index, name in { "Frankfurt(Main)Hbf", "Mannheim Hbf", "Karlsruhe Hbf", "Offenburg", "Freiburg(Breisgau) Hbf", "Basel Bad Bf", "Basel SBB" } do
     local scheduled = now + (index - 2) * 1500 + 420
     local entry = stop(name, scheduled, scheduled + (index < 5 and 300 or 0), scheduled + 120, nil)
-    entry.track = tostring(index + 2)
+    setTrack(entry, index + 2, index == 3 and 9 or index + 2)
+    entry.cancelled = index == 4
+    entry.additional = index == 6
     table.insert(stops, entry)
   end
-  return { stops = stops, data = { used = 6.2e8, total = 1e9, remaining = 38 } }
+  return { stops = stops, progress = 0.2, data = { used = 6.2e8, total = 1e9, remaining = 38 } }
 end
 
 return T
