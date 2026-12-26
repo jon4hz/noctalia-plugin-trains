@@ -40,6 +40,42 @@ eq(T.nextStop({ { passed = true, departure = 99 }, { passed = false, arrival = 1
 eq(T.nextStop({ { arrival = 10 } }, 20), nil, "no next stop at the end of the line")
 eq(T.nextStop(nil, 20), nil, "no next stop without stops")
 
+---- ICE trip, new endpoint
+
+local function iceEvent(name, scheduled, actual, extra)
+  local event = { eventType = "ARRIVAL", stationName = name, scheduledTime = scheduled, actualTime = actual, cancelled = false }
+  for key, value in extra or {} do
+    event[key] = value
+  end
+  return event
+end
+
+local iceTripBody = {
+  displayValue = "ICE 200", vzn = "200", actualNextStop = 2,
+  stops = {
+    iceEvent("Basel SBB", "1970-01-02T00:00:00Z", "1970-01-02T00:00:00Z", { eventType = "DEPARTURE" }),
+    iceEvent("Freiburg", "1970-01-02T01:00:00Z", nil, { cancelled = true }),
+    iceEvent("Offenburg", "1970-01-02T02:00:00Z", "1970-01-02T02:05:00Z", { scheduledPlatform = "3", actualPlatform = "4" }),
+    iceEvent("Karlsruhe", "1970-01-02T03:00:00Z", nil, { scheduledPlatform = "1" }),
+  },
+}
+local iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.train, "ICE 200", "new ice trip train")
+eq(#iceTrip.stops, 3, "cancelled stops are left out")
+eq(iceTrip.stops[1].departure, 86400, "new ice trip departure")
+local iceNext = iceTrip.stops[T.nextStop(iceTrip.stops, 0)]
+eq(iceNext.name, "Offenburg", "new ice trip next stop is zero-based and skips cancelled ones")
+eq(iceNext.arrival, 86400 + 7500, "new ice trip arrival")
+eq(iceNext.delay, 5, "new ice trip delay")
+eq(iceNext.track, "4", "new ice trip actual track")
+eq(iceTrip.stops[3].track, "1", "new ice trip scheduled track")
+iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = 2, 3
+iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.stops[T.nextStop(iceTrip.stops, 0)].name, "Offenburg", "the stop the train stands at is not passed")
+iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = nil, nil
+iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.stops[T.nextStop(iceTrip.stops, 86400 + 8000)].name, "Karlsruhe", "new ice trip falls back to the time")
+
 ---- service: not on a train
 
 eq(host.interval, 60000, "idles off the train")
@@ -107,6 +143,20 @@ local before = #host.requests
 update()
 eq(#host.requests, before + 1, "stops are not fetched on every refresh")
 eq(host.state.train.next, 2, "stops are kept between their fetches")
+
+host.routes["https://iceportal.de/api1/rs/trip"] = {
+  displayValue = "ICE 200", actualNextStop = 0, stops = { iceEvent("Offenburg", "2026-12-26T09:26:00Z") },
+}
+for _ = 1, 6 do
+  update()
+end
+eq(host.state.train.train, "ICE 200", "the new trip endpoint is preferred")
+eq(host.state.train.stops[host.state.train.next].name, "Offenburg", "next stop from the new endpoint")
+host.routes["https://iceportal.de/api1/rs/trip"] = nil
+for _ = 1, 6 do
+  update()
+end
+eq(host.state.train.train, "ICE 579", "the old trip endpoint is the fallback")
 
 host.routes[ICE_STATUS] = { connection = true, speed = {}, latitude = {} }
 update()

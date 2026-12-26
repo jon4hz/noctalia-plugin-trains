@@ -156,8 +156,33 @@ local function seconds(milliseconds)
   return milliseconds and milliseconds // 1000
 end
 
--- https://iceportal.de/api1/rs/tripInfo/trip
-function T.iceTrip(body)
+-- https://iceportal.de/api1/rs/trip
+-- One event per stop: the departure of the first one, the arrival at the rest.
+function T.iceTrip(trip)
+  -- Zero-based. The train stands at the current stop, if there is one.
+  local upcoming = tonumber(trip.actualCurrentStop) or tonumber(trip.actualNextStop)
+  local stops = {}
+  for index, item in trip.stops do
+    if item.cancelled ~= true then
+      local scheduled, actual = T.isoTime(item.scheduledTime), T.isoTime(item.actualTime)
+      local entry
+      if item.eventType == "DEPARTURE" then
+        entry = stop(item.stationName, nil, nil, scheduled, actual)
+      else
+        entry = stop(item.stationName, scheduled, actual, nil, nil)
+      end
+      entry.track = text(item.actualPlatform) or text(item.scheduledPlatform)
+      if upcoming then
+        entry.passed = index - 1 < upcoming
+      end
+      table.insert(stops, entry)
+    end
+  end
+  return { train = text(trip.displayValue), stops = stops }
+end
+
+-- https://iceportal.de/api1/rs/tripInfo/trip, the older version of the above
+function T.iceTripInfo(body)
   local trip = type(body.trip) == "table" and body.trip or {}
   local stops = {}
   for _, item in trip.stops or {} do

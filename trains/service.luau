@@ -25,24 +25,26 @@ local HEADERS = {
   "Accept-Language: en-US,en;q=0.9",
 }
 
+-- extra lists alternatives, the first one with a usable answer wins.
 local SOURCES = {
   ice = {
     url = "https://iceportal.de/api1/rs/status",
     parse = T.ice,
-    extraUrl = "https://iceportal.de/api1/rs/tripInfo/trip",
-    parseExtra = T.iceTrip,
+    -- Portals have either the new or the old trip endpoint.
+    extra = {
+      { url = "https://iceportal.de/api1/rs/trip", parse = T.iceTrip },
+      { url = "https://iceportal.de/api1/rs/tripInfo/trip", parse = T.iceTripInfo },
+    },
   },
   tgv = {
     url = "https://wifi.tgv-lyria.com/api/train/gps/position/",
     parse = T.tgv,
-    extraUrl = "https://wifi.tgv-lyria.com/api/travel/",
-    parseExtra = T.tgvTrip,
+    extra = { { url = "https://wifi.tgv-lyria.com/api/travel/", parse = T.tgvTrip } },
   },
   eurostar = {
     url = "https://www.ombord.info/api/jsonp/position/",
     parse = T.eurostar,
-    extraUrl = "https://www.ombord.info/api/jsonp/user/",
-    parseExtra = T.eurostarUser,
+    extra = { { url = "https://www.ombord.info/api/jsonp/user/", parse = T.eurostarUser } },
     decode = T.jsonp,
   },
 }
@@ -83,6 +85,23 @@ local function parse(parser, body)
     return nil
   end
   return result
+end
+
+-- cb(result) of the first extra source that works, cb(nil) when none does.
+local function getExtra(source, cb, index)
+  index = index or 1
+  local extra = source.extra[index]
+  if not extra then
+    return cb(nil)
+  end
+  get(extra.url, function(body)
+    local result = body and parse(extra.parse, body)
+    if result then
+      cb(result)
+    else
+      getExtra(source, cb, index + 1)
+    end
+  end, source.decode)
 end
 
 local function checkLowData(c, data)
@@ -162,9 +181,9 @@ local function fetch()
     if not data or not wantExtra then
       return done(data)
     end
-    get(source.extraUrl, function(extraBody)
-      done(data, extraBody and parse(source.parseExtra, extraBody))
-    end, source.decode)
+    getExtra(source, function(extra)
+      done(data, extra)
+    end)
   end, source.decode)
 end
 
