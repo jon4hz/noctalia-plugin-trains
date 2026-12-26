@@ -12,6 +12,7 @@ local host = {
   notifications = {},
   state = {},
   watchers = {},
+  files = {},
   interval = nil,
 }
 
@@ -31,6 +32,16 @@ noctalia = {
     return true
   end,
   -- Translations are their keys.
+  pluginDataDir = function()
+    return "/data"
+  end,
+  readFile = function(path)
+    return host.files[path]
+  end,
+  writeFile = function(path, contents)
+    host.files[path] = contents
+    return true
+  end,
   timeFormat = function()
     return "!%H:%M"
   end,
@@ -51,6 +62,9 @@ noctalia = {
   end,
   -- JSON bodies stay tables; JSONP bodies are strings looked up after stripping.
   json = {
+    encode = function(value)
+      return value
+    end,
     decode = function(value)
       return type(value) == "string" and host.jsonp[value] or value
     end,

@@ -8,35 +8,48 @@ local tr = noctalia.tr
 
 local state = noctalia.state.get("train")
 
+-- The train glyph and the parts, spaced apart. Without a color they keep the
+-- ones the user configured for the widget.
+local function draw(parts, color)
+  local children = { ui.glyph({ name = "train", color = color }) }
+  for index, part in parts do
+    local content = { ui.label({ text = part.text, color = color, maxLines = 1 }) }
+    if part.glyph then
+      table.insert(content, 1, ui.glyph({ name = part.glyph, color = color or "primary" }))
+    end
+    table.insert(children, ui.row({ key = `part-{index}`, gap = 4, align = "center" }, content))
+  end
+  local container = barWidget.isVertical() and ui.column or ui.row
+  barWidget.render(container({ gap = 10, align = "center" }, children))
+end
+
 local function render()
   local train = state or {}
   barWidget.setVisible(train.type ~= nil)
-  barWidget.setGlyph("train")
-  -- "on_surface" keeps the colours the user configured for the widget.
-  local color = train.error and "error" or train.stale and "on_surface_variant" or "on_surface"
-  barWidget.setColor(color)
-  barWidget.setGlyphColor(color)
+  local color = train.error and "error" or train.stale and "on_surface_variant" or nil
   if not train.speed then
-    barWidget.setText(train.error and tr("widget.error") or "--")
+    draw({ { text = train.error and tr("widget.error") or "--" } }, color)
     barWidget.setTooltip(train.error and tr("error.fetch") or nil)
     return
   end
 
   local unit = noctalia.getConfig("unit")
   local stop = train.next and train.stops[train.next]
-  local text = tostring(T.speed(train.speed, unit))
-  if not barWidget.isVertical() then
-    text ..= " " .. tr(`unit.{unit}`)
-  end
   local destination = train.destination and train.stops[train.destination]
-  local display = noctalia.getConfig("display")
-  if stop and (display == "next_stop" or display == "speed_next_stop") then
-    local where = stop.here and tr("stop.now_at", { stop = stop.name }) or `{stop.name} {T.arrival(stop)}`
-    text = display == "next_stop" and where or `{text} · {where}`
-  elseif destination and display == "destination" then
-    text = `{destination.name} {T.eta(destination, os.time())}`
+  local speed = tostring(T.speed(train.speed, unit))
+  if not barWidget.isVertical() then
+    speed ..= " " .. tr(`unit.{unit}`)
   end
-  barWidget.setText(text)
+  -- The setting from 0.1 showed the next stop instead of the speed.
+  local legacy = noctalia.getConfig("display") == "next_stop"
+  draw(T.barParts(train, speed, {
+    show_speed = not legacy and noctalia.getConfig("show_speed"),
+    show_next_stop = legacy or noctalia.getConfig("show_next_stop"),
+    show_destination = noctalia.getConfig("show_destination"),
+    show_name = noctalia.getConfig("show_name"),
+    show_arrival = noctalia.getConfig("show_arrival"),
+    show_time_left = noctalia.getConfig("show_time_left"),
+  }, os.time()), color)
 
   local tooltip = { { tr("label.train"), train.train } }
   if stop then

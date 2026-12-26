@@ -24,16 +24,6 @@
       "label": "Unité de vitesse",
       "description": "Unité dans laquelle la vitesse est affichée."
     },
-    "display": {
-      "label": "Afficher dans la barre",
-      "description": "Ce que le widget affiche dans la barre. Sans arrêts fournis par le train, la vitesse est affichée.",
-      "options": {
-        "speed": "Vitesse",
-        "next_stop": "Prochain arrêt",
-        "speed_next_stop": "Vitesse et prochain arrêt",
-        "destination": "Arrivée à destination"
-      }
-    },
     "demo": {
       "label": "Mode démo",
       "description": "Affiche un train fictif même hors d'un train, pour essayer le widget et le panneau."
@@ -41,6 +31,38 @@
     "arrival_notice": {
       "label": "Avis d'arrivée (minutes)",
       "description": "Notifier ce délai avant la destination choisie dans le panneau. 0 pour désactiver."
+    },
+    "show_speed": {
+      "label": "Afficher la vitesse",
+      "description": "Affiche la vitesse, aussi quand rien d'autre n'est disponible."
+    },
+    "show_name": {
+      "label": "Nom de la gare",
+      "description": "Afficher le nom abrégé de ces arrêts."
+    },
+    "show_arrival": {
+      "label": "Arrivée",
+      "description": "Afficher l'heure d'arrivée et le retard à ces arrêts."
+    },
+    "show_time_left": {
+      "label": "Temps restant",
+      "description": "Afficher le temps jusqu'à l'arrivée à ces arrêts."
+    },
+    "show_next_stop": {
+      "label": "Afficher le prochain arrêt",
+      "description": "Affiche le prochain arrêt."
+    },
+    "show_destination": {
+      "label": "Afficher la destination",
+      "description": "Affiche l'arrêt choisi dans le panneau, ou le dernier."
+    },
+    "display": {
+      "label": "Afficher dans la barre (ancien)",
+      "description": "Affiche le prochain arrêt au lieu de la vitesse. Choisissez Personnalisé pour utiliser les réglages ci-dessous.",
+      "options": {
+        "speed": "Personnalisé",
+        "next_stop": "Prochain arrêt"
+      }
     }
   },
   "unit": {
@@ -70,10 +92,9 @@
     "max_speed": "max. {speed} {unit}",
     "open_map": "Ouvrir dans OpenStreetMap",
     "time_left": "dans {time}",
-    "progress": "{percent} % du trajet",
-    "choose": "Cliquez sur un arrêt pour en faire votre destination et être notifié.",
     "set_destination": "Choisir comme destination",
-    "unset_destination": "Retirer la destination"
+    "unset_destination": "Retirer la destination",
+    "open_live_map": "Ouvrir la carte en direct"
   },
   "stop": {
     "unknown": "Gare inconnue",
@@ -126,5 +147,13 @@
     "delay": {
       "title": "Retard en hausse"
     }
+  },
+  "restaurant": {
+    "ACTIVE": "Commander à la place",
+    "PAUSED": "Restaurant : commandes en pause",
+    "INACTIVE": "Restaurant : pas de commande à la place",
+    "sold_out": "Épuisé : {items}",
+    "order": "Commander",
+    "menu": "Carte"
   }
 }

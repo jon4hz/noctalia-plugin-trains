@@ -98,6 +98,98 @@ eq(destination({ train = "ICE 1", stop = "A" }), "3 false", "a passed stop is no
 eq(destination({ train = "ICE 1", stop = "D" }), "4 true", "a cancelled choice is kept")
 eq(T.destination(line, nil, "ICE 1", nil), nil, "no destination at the end of the line")
 
+---- restaurant
+
+eq(T.ice({ bapServiceStatus = "ACTIVE" }).restaurant, "ACTIVE", "taking orders")
+eq(T.ice({ bapServiceStatus = "WHATEVER" }).restaurant, "INACTIVE", "unknown restaurant state")
+eq(T.ice({}).restaurant, nil, "no restaurant state")
+local function product(title, category, visible, available)
+  return { title = title, category = category, status = { visible = visible, available = available } }
+end
+local products = {
+  product("Croissant", "Snacks", true, true), product("Croissant", "Snacks", true, true),
+  product("Mayo", "Snacks", true, false), product("Soup", "Snacks", false, false), product("Large", "", true, false),
+}
+local menu = T.iceMenu(products)
+eq(menu.total, 2, "menu counts visible items once")
+eq(menu.available, 1, "menu available items")
+eq(table.concat(menu.soldOut, ","), "Mayo", "menu sold out items")
+
+---- map
+
+local function poi(category, href)
+  return { category = { id = category }, navigation = { href = href }, position = { latitude = #href, longitude = 7 } }
+end
+local STATION_HREFS = {
+  "/staedtejournal/hamburg/hamburg_altona_bahnhof", "/staedtejournal/hamburg/hamburg_hauptbahnhof",
+  "/staedtejournal/koeln/koeln_messe_deutz_bahnhof", "/staedtejournal/koeln/koeln_hauptbahnhof",
+  "/staedtejournal/frankfurt_am_main/frankfurt_flughafen_fernbahnhof", "/staedtejournal/basel/basel_sbb_bahnhof",
+  "/staedtejournal/siegburg/siegburg_hauptbahnhof", "/staedtejournal/freiburg/freiburg_breisgau_hauptbahnhof",
+}
+local pois = { pois = { poi("poi-shopping", STATION_HREFS[2]), poi("poi-bahnhof", "/elsewhere") } }
+for _, href in STATION_HREFS do
+  table.insert(pois.pois, poi("poi-bahnhof", href))
+end
+local stationList = T.iceStations(pois)
+eq(#stationList, #STATION_HREFS, "only stations with a usable link")
+for name, href in {
+  ["Hamburg-Altona"] = STATION_HREFS[1], ["Hamburg Hbf"] = STATION_HREFS[2], ["Köln Messe/Deutz"] = STATION_HREFS[3],
+  ["Köln Hbf"] = STATION_HREFS[4], ["Frankfurt(M) Flughafen Fernbf"] = STATION_HREFS[5], ["Basel SBB"] = STATION_HREFS[6],
+  ["Siegburg/Bonn"] = STATION_HREFS[7], ["Freiburg(Breisgau) Hbf"] = STATION_HREFS[8],
+} do
+  local found = { { name = name } }
+  T.locate(found, stationList)
+  eq(found[1].lat, #href, `position of {name}`)
+end
+local mapStops = { { name = "A & B", lat = 47.998, lon = 7.842 }, { name = "Köln Hbf", lat = 50.943, lon = 6.958 }, { name = "Basel Bad Bf" } }
+T.locate(mapStops, stationList)
+eq(mapStops[3].lat, nil, "unknown station")
+mapStops[2].lat, mapStops[2].lon = 50.943, 6.958
+local mapColors = { accent = "#000001", line = "#000002", text = "#000003", muted = "#000004", border = "#000005" }
+local svg = T.mapSvg({ stops = mapStops, next = 2, destination = 2, lat = 49, lon = 7.5 }, mapColors, 300, 200)
+eq(select(2, string.gsub(svg, "<circle", "")), 4, "a dot per known stop and the train")
+eq(string.find(svg, "A &amp; B", 1, true) ~= nil, true, "names are escaped")
+eq(string.find(svg, "<path", 1, true), nil, "no borders unless given")
+svg = T.mapSvg({ stops = mapStops }, mapColors, 300, 200, { { 7, 48, 8, 49 }, { 6, 50, 7, 51 } })
+eq(select(2, string.gsub(svg, "M%-?%d+ %-?%d+L", "")), 2, "a path per border")
+eq(T.mapSvg({ stops = { mapStops[1], mapStops[3] } }, mapColors, 300, 200), nil, "no map without positions")
+eq(T.mapSvg({}, mapColors, 300, 200), nil, "no map without stops")
+
+---- bar text
+
+eq(T.shortName("Frankfurt(M) Flughafen Fernbf"), "Frankfurt Flughafen", "short name")
+eq(T.shortName("Münster(Westf)Hbf"), "Münster", "short name without spaces")
+eq(T.shortName("Basel Bad Bf"), "Basel Bad Bf", "short name keeps the rest")
+eq(T.shortDuration(6780), "1h53", "short hours")
+eq(T.shortDuration(700), "12m", "short minutes")
+local barTrain = { next = 1, destination = 2, stops = {
+  { name = "Offenburg", arrival = 600, delay = 0 }, { name = "Köln Hbf", arrival = 7200, delay = 5 },
+} }
+local function bar(on)
+  local options = {}
+  for key in string.gmatch(on, "%S+") do
+    options[`show_{key}`] = true
+  end
+  local out = {}
+  for _, part in T.barParts(barTrain, "158", options, 0) do
+    table.insert(out, (part.glyph and `<{part.glyph}>` or "") .. part.text)
+  end
+  return table.concat(out, "|")
+end
+eq(bar("speed name arrival"), "158", "bar speed")
+eq(bar("next_stop name arrival"), "<map-pin>Offenburg 00:10", "bar next stop")
+eq(bar("speed destination name arrival time_left"), "158|<flag>Köln 02:00 (+5)|2h00", "bar destination with everything")
+eq(bar("speed next_stop destination name"), "158|<map-pin>Offenburg|<flag>Köln", "bar both stops")
+eq(bar("speed destination time_left"), "158|<flag>2h00", "bar parts can be left out")
+eq(bar("name arrival"), "158", "bar is never empty")
+barTrain.destination = 1
+eq(bar("next_stop destination name"), "<map-pin>Offenburg", "bar shows the same stop once")
+barTrain.destination = 2
+barTrain.stops[2].cancelled = true
+eq(bar("speed destination arrival time_left"), "158|<flag>stop.cancelled", "bar cancelled destination")
+barTrain.stops[1].here = true
+eq(bar("next_stop name arrival time_left"), "<map-pin>stop.now_at", "bar at a stop")
+
 ---- service: not on a train
 
 eq(host.interval, 60000, "idles off the train")
@@ -179,6 +271,18 @@ for _ = 1, 6 do
   update()
 end
 eq(host.state.train.train, "ICE 579", "the old trip endpoint is the fallback")
+
+host.routes["https://iceportal.de/bap/api/products"] = products
+host.routes[ICE_STATUS].bapServiceStatus = "ACTIVE"
+update()
+eq(host.state.train.menu.available, 1, "menu is published")
+before = #host.requests
+update()
+eq(host.state.train.menu.available, 1, "menu is kept")
+eq(host.requests[#host.requests] ~= "https://iceportal.de/bap/api/products", true, "menu is not fetched every time")
+host.routes[ICE_STATUS].bapServiceStatus = "INACTIVE"
+update()
+eq(host.state.train.menu, nil, "no menu while the restaurant takes no orders")
 
 host.routes[ICE_STATUS] = { connection = true, speed = {}, latitude = {} }
 update()
