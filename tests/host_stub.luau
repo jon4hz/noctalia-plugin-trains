@@ -2,7 +2,7 @@
 -- responses per URL, notifications and the shared state store.
 
 local host = {
-  config = { ice_enabled = true, tgv_enabled = true, eurostar_enabled = true, refresh_interval = 5, low_data_threshold = 5, demo = false },
+  config = { ice_enabled = true, tgv_enabled = true, eurostar_enabled = true, refresh_interval = 5, low_data_threshold = 5, arrival_notice = 10, demo = false },
   monitor = nil, -- the `nmcli monitor` line callback
   logs = {},
   ssid = nil,
@@ -11,6 +11,8 @@ local host = {
   requests = {},
   notifications = {},
   state = {},
+  watchers = {},
+  files = {},
   interval = nil,
 }
 
@@ -30,6 +32,22 @@ noctalia = {
     return true
   end,
   -- Translations are their keys.
+  pluginDataDir = function()
+    return "/data"
+  end,
+  readFile = function(path)
+    return host.files[path]
+  end,
+  writeFile = function(path, contents)
+    host.files[path] = contents
+    return true
+  end,
+  timeFormat = function()
+    return "!%H:%M"
+  end,
+  formatTime = function(pattern, time)
+    return os.date(pattern, time)
+  end,
   tr = function(key)
     return key
   end,
@@ -44,6 +62,9 @@ noctalia = {
   end,
   -- JSON bodies stay tables; JSONP bodies are strings looked up after stripping.
   json = {
+    encode = function(value)
+      return value
+    end,
     decode = function(value)
       return type(value) == "string" and host.jsonp[value] or value
     end,
@@ -54,6 +75,15 @@ noctalia = {
   state = {
     set = function(key, value)
       host.state[key] = value
+      if host.watchers[key] then
+        host.watchers[key](value)
+      end
+    end,
+    get = function(key)
+      return host.state[key]
+    end,
+    watch = function(key, cb)
+      host.watchers[key] = cb
     end,
   },
 }

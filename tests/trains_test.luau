@@ -40,6 +40,156 @@ eq(T.nextStop({ { passed = true, departure = 99 }, { passed = false, arrival = 1
 eq(T.nextStop({ { arrival = 10 } }, 20), nil, "no next stop at the end of the line")
 eq(T.nextStop(nil, 20), nil, "no next stop without stops")
 
+---- ICE trip, new endpoint
+
+local function iceEvent(name, scheduled, actual, extra)
+  local event = { eventType = "ARRIVAL", stationName = name, scheduledTime = scheduled, actualTime = actual, cancelled = false }
+  for key, value in extra or {} do
+    event[key] = value
+  end
+  return event
+end
+
+local iceTripBody = {
+  displayValue = "ICE 200", vzn = "200", actualNextStop = 2,
+  stops = {
+    iceEvent("Basel SBB", "1970-01-02T00:00:00Z", "1970-01-02T00:00:00Z", { eventType = "DEPARTURE" }),
+    iceEvent("Freiburg", "1970-01-02T01:00:00Z", nil, { cancelled = true }),
+    iceEvent("Offenburg", "1970-01-02T02:00:00Z", "1970-01-02T02:05:00Z", { scheduledPlatform = "3", actualPlatform = "4" }),
+    iceEvent("Karlsruhe", "1970-01-02T03:00:00Z", nil, { scheduledPlatform = "1" }),
+  },
+}
+local iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.train, "ICE 200", "new ice trip train")
+eq(#iceTrip.stops, 4, "cancelled stops are kept")
+eq(iceTrip.stops[2].cancelled, true, "and marked")
+eq(iceTrip.stops[1].departure, 86400, "new ice trip departure")
+local iceNext = iceTrip.stops[T.nextStop(iceTrip.stops, 0)]
+eq(iceNext.name, "Offenburg", "new ice trip next stop is zero-based and skips cancelled ones")
+eq(iceNext.arrival, 86400 + 7500, "new ice trip arrival")
+eq(iceNext.delay, 5, "new ice trip delay")
+eq(iceNext.track, "4", "new ice trip actual track")
+eq(iceNext.oldTrack, "3", "new ice trip changed track")
+eq(iceNext.here, false, "not at the next stop yet")
+eq(iceTrip.stops[4].track, "1", "new ice trip scheduled track")
+eq(iceTrip.stops[4].oldTrack, nil, "track did not change")
+iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = 2, 3
+iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.stops[T.nextStop(iceTrip.stops, 0)].name, "Offenburg", "the stop the train stands at is not passed")
+eq(iceTrip.stops[3].here, true, "the train is at the stop")
+iceTripBody.actualCurrentStop, iceTripBody.actualNextStop = nil, nil
+iceTrip = T.iceTrip(iceTripBody)
+eq(iceTrip.stops[T.nextStop(iceTrip.stops, 86400 + 8000)].name, "Karlsruhe", "new ice trip falls back to the time")
+
+---- destination
+
+eq(T.duration(301), "6 min", "started minutes count")
+eq(T.duration(7500), "2 h 05 min", "hours")
+eq(T.duration(-10), "0 min", "never negative")
+local line = { { name = "A", passed = true }, { name = "B" }, { name = "C" }, { name = "D", cancelled = true } }
+local function destination(choice)
+  local index, chosen = T.destination(line, 2, "ICE 1", choice)
+  return `{index} {chosen}`
+end
+eq(destination(nil), "3 false", "defaults to the last stop that is served")
+eq(destination({ train = "ICE 1", stop = "B" }), "2 true", "chosen stop")
+eq(destination({ train = "ICE 2", stop = "B" }), "3 false", "a choice is for one train")
+eq(destination({ train = "ICE 1", stop = "A" }), "3 false", "a passed stop is no destination")
+eq(destination({ train = "ICE 1", stop = "D" }), "4 true", "a cancelled choice is kept")
+eq(T.destination(line, nil, "ICE 1", nil), nil, "no destination at the end of the line")
+
+---- restaurant
+
+eq(T.ice({ bapServiceStatus = "ACTIVE" }).restaurant, "ACTIVE", "taking orders")
+eq(T.ice({ bapServiceStatus = "WHATEVER" }).restaurant, "INACTIVE", "unknown restaurant state")
+eq(T.ice({}).restaurant, nil, "no restaurant state")
+local function product(title, category, visible, available)
+  return { title = title, category = category, status = { visible = visible, available = available } }
+end
+local products = {
+  product("Croissant", "Snacks", true, true), product("Croissant", "Snacks", true, true),
+  product("Mayo", "Snacks", true, false), product("Soup", "Snacks", false, false), product("Large", "", true, false),
+}
+local menu = T.iceMenu(products)
+eq(menu.total, 2, "menu counts visible items once")
+eq(menu.available, 1, "menu available items")
+eq(table.concat(menu.soldOut, ","), "Mayo", "menu sold out items")
+
+---- map
+
+local function poi(category, href)
+  return { category = { id = category }, navigation = { href = href }, position = { latitude = #href, longitude = 7 } }
+end
+local STATION_HREFS = {
+  "/staedtejournal/hamburg/hamburg_altona_bahnhof", "/staedtejournal/hamburg/hamburg_hauptbahnhof",
+  "/staedtejournal/koeln/koeln_messe_deutz_bahnhof", "/staedtejournal/koeln/koeln_hauptbahnhof",
+  "/staedtejournal/frankfurt_am_main/frankfurt_flughafen_fernbahnhof", "/staedtejournal/basel/basel_sbb_bahnhof",
+  "/staedtejournal/siegburg/siegburg_hauptbahnhof", "/staedtejournal/freiburg/freiburg_breisgau_hauptbahnhof",
+}
+local pois = { pois = { poi("poi-shopping", STATION_HREFS[2]), poi("poi-bahnhof", "/elsewhere") } }
+for _, href in STATION_HREFS do
+  table.insert(pois.pois, poi("poi-bahnhof", href))
+end
+local stationList = T.iceStations(pois)
+eq(#stationList, #STATION_HREFS, "only stations with a usable link")
+for name, href in {
+  ["Hamburg-Altona"] = STATION_HREFS[1], ["Hamburg Hbf"] = STATION_HREFS[2], ["Köln Messe/Deutz"] = STATION_HREFS[3],
+  ["Köln Hbf"] = STATION_HREFS[4], ["Frankfurt(M) Flughafen Fernbf"] = STATION_HREFS[5], ["Basel SBB"] = STATION_HREFS[6],
+  ["Siegburg/Bonn"] = STATION_HREFS[7], ["Freiburg(Breisgau) Hbf"] = STATION_HREFS[8],
+} do
+  local found = { { name = name } }
+  T.locate(found, stationList)
+  eq(found[1].lat, #href, `position of {name}`)
+end
+local mapStops = { { name = "A & B", lat = 47.998, lon = 7.842 }, { name = "Köln Hbf", lat = 50.943, lon = 6.958 }, { name = "Basel Bad Bf" } }
+T.locate(mapStops, stationList)
+eq(mapStops[3].lat, nil, "unknown station")
+mapStops[2].lat, mapStops[2].lon = 50.943, 6.958
+local mapColors = { accent = "#000001", line = "#000002", text = "#000003", muted = "#000004", border = "#000005" }
+local svg = T.mapSvg({ stops = mapStops, next = 2, destination = 2, lat = 49, lon = 7.5 }, mapColors, 300, 200)
+eq(select(2, string.gsub(svg, "<circle", "")), 4, "a dot per known stop and the train")
+eq(string.find(svg, "A &amp; B", 1, true) ~= nil, true, "names are escaped")
+eq(string.find(svg, "<path", 1, true), nil, "no borders unless given")
+svg = T.mapSvg({ stops = mapStops }, mapColors, 300, 200, { { 7, 48, 8, 49 }, { 6, 50, 7, 51 } })
+eq(select(2, string.gsub(svg, "M%-?%d+ %-?%d+L", "")), 2, "a path per border")
+eq(T.mapSvg({ stops = { mapStops[1], mapStops[3] } }, mapColors, 300, 200), nil, "no map without positions")
+eq(T.mapSvg({}, mapColors, 300, 200), nil, "no map without stops")
+
+---- bar text
+
+eq(T.shortName("Frankfurt(M) Flughafen Fernbf"), "Frankfurt Flughafen", "short name")
+eq(T.shortName("Münster(Westf)Hbf"), "Münster", "short name without spaces")
+eq(T.shortName("Basel Bad Bf"), "Basel Bad Bf", "short name keeps the rest")
+eq(T.shortDuration(6780), "1h53", "short hours")
+eq(T.shortDuration(700), "12m", "short minutes")
+local barTrain = { next = 1, destination = 2, stops = {
+  { name = "Offenburg", arrival = 600, delay = 0 }, { name = "Köln Hbf", arrival = 7200, delay = 5 },
+} }
+local function bar(on)
+  local options = {}
+  for key in string.gmatch(on, "%S+") do
+    options[`show_{key}`] = true
+  end
+  local out = {}
+  for _, part in T.barParts(barTrain, "158", options, 0) do
+    table.insert(out, (part.glyph and `<{part.glyph}>` or "") .. part.text)
+  end
+  return table.concat(out, "|")
+end
+eq(bar("speed name arrival"), "158", "bar speed")
+eq(bar("next_stop name arrival"), "<map-pin>Offenburg 00:10", "bar next stop")
+eq(bar("speed destination name arrival time_left"), "158|<flag>Köln 02:00 (+5)|2h00", "bar destination with everything")
+eq(bar("speed next_stop destination name"), "158|<map-pin>Offenburg|<flag>Köln", "bar both stops")
+eq(bar("speed destination time_left"), "158|<flag>2h00", "bar parts can be left out")
+eq(bar("name arrival"), "158", "bar is never empty")
+barTrain.destination = 1
+eq(bar("next_stop destination name"), "<map-pin>Offenburg", "bar shows the same stop once")
+barTrain.destination = 2
+barTrain.stops[2].cancelled = true
+eq(bar("speed destination arrival time_left"), "158|<flag>stop.cancelled", "bar cancelled destination")
+barTrain.stops[1].here = true
+eq(bar("next_stop name arrival time_left"), "<map-pin>stop.now_at", "bar at a stop")
+
 ---- service: not on a train
 
 eq(host.interval, 60000, "idles off the train")
@@ -107,6 +257,32 @@ local before = #host.requests
 update()
 eq(#host.requests, before + 1, "stops are not fetched on every refresh")
 eq(host.state.train.next, 2, "stops are kept between their fetches")
+
+host.routes["https://iceportal.de/api1/rs/trip"] = {
+  displayValue = "ICE 200", actualNextStop = 0, stops = { iceEvent("Offenburg", "2026-12-26T09:26:00Z") },
+}
+for _ = 1, 6 do
+  update()
+end
+eq(host.state.train.train, "ICE 200", "the new trip endpoint is preferred")
+eq(host.state.train.stops[host.state.train.next].name, "Offenburg", "next stop from the new endpoint")
+host.routes["https://iceportal.de/api1/rs/trip"] = nil
+for _ = 1, 6 do
+  update()
+end
+eq(host.state.train.train, "ICE 579", "the old trip endpoint is the fallback")
+
+host.routes["https://iceportal.de/bap/api/products"] = products
+host.routes[ICE_STATUS].bapServiceStatus = "ACTIVE"
+update()
+eq(host.state.train.menu.available, 1, "menu is published")
+before = #host.requests
+update()
+eq(host.state.train.menu.available, 1, "menu is kept")
+eq(host.requests[#host.requests] ~= "https://iceportal.de/bap/api/products", true, "menu is not fetched every time")
+host.routes[ICE_STATUS].bapServiceStatus = "INACTIVE"
+update()
+eq(host.state.train.menu, nil, "no menu while the restaurant takes no orders")
 
 host.routes[ICE_STATUS] = { connection = true, speed = {}, latitude = {} }
 update()
@@ -233,6 +409,47 @@ eq(train.stops[train.next].delay, 5, "demo delay")
 update()
 eq(#host.state.train.history, 2, "demo keeps refreshing")
 eq(#host.requests, before, "demo mode asks no portal")
+eq(train.stops[train.destination].name, "Basel SBB", "destination is the last stop")
+eq(#host.notifications, 2, "nothing to say about an unchosen destination")
+
+-- Changes at the chosen destination, driven through the demo train.
+local demoTrip = T.demoTrip
+local target
+T.demoTrip = function(now)
+  local trip = demoTrip(now)
+  for key, value in target or {} do
+    trip.stops[5][key] = value
+  end
+  return trip
+end
+local function notified(change, title, message)
+  target = change
+  local count = #host.notifications
+  for _ = 1, 6 do
+    update()
+  end
+  eq(#host.notifications - count, title and 1 or 0, message)
+  if title then
+    eq(host.notifications[#host.notifications].title, `notify.{title}.title`, message)
+  end
+end
+noctalia.state.set("destination", { train = "ICE 579", stop = "Freiburg(Breisgau) Hbf" })
+train = host.state.train
+eq(train.chosen, true, "choosing is applied at once")
+eq(train.destination, 5, "chosen destination")
+notified(nil, nil, "nothing changed")
+notified({ track = "12", oldTrack = "7" }, "track", "platform change")
+notified({ track = "12", delay = 3 }, nil, "a small delay is fine")
+notified({ track = "12", delay = 6 }, "delay", "delay")
+notified({ track = "12", delay = 8 }, nil, "delay notified once")
+notified({ track = "12", delay = 8, arrival = os.time() + 500 }, "arriving", "almost there")
+notified({ track = "12", delay = 8, arrival = os.time() + 400 }, nil, "almost there once")
+notified({ track = "12", cancelled = true }, "cancelled", "cancelled")
+notified({ track = "12", cancelled = true }, nil, "cancelled once")
+noctalia.state.set("destination", {})
+eq(host.state.train.chosen, false, "destination can be removed")
+T.demoTrip = demoTrip
+
 host.config.demo = false
 onConfigChanged()
 eq(next(host.state.train), nil, "demo mode off hides it again")

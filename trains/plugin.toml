@@ -1,6 +1,6 @@
 id = "jon4hz/trains"
 name = "Trains"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 55 # ui.ring
 author = "jon4hz"
 license = "GPL-3.0-or-later"
@@ -50,6 +50,15 @@ max = 100
 visible_when = { key = "eurostar_enabled", values = ["true"] }
 
 [[setting]]
+key = "arrival_notice"
+type = "int"
+label_key = "settings.arrival_notice.label"
+description_key = "settings.arrival_notice.description"
+default = 10
+min = 0
+max = 60
+
+[[setting]]
 key = "unit"
 type = "select"
 label_key = "settings.unit.label"
@@ -76,6 +85,7 @@ entry = "service.luau"
 id = "widget"
 entry = "widget.luau"
 
+  # From 0.1, only shown to those who still have it set to the next stop.
   [[widget.setting]]
   key = "display"
   type = "select"
@@ -86,13 +96,56 @@ entry = "widget.luau"
     { value = "speed", label_key = "settings.display.options.speed" },
     { value = "next_stop", label_key = "settings.display.options.next_stop" },
   ]
+  visible_when = { key = "display", values = ["next_stop"] }
+
+  [[widget.setting]]
+  key = "show_speed"
+  type = "bool"
+  label_key = "settings.show_speed.label"
+  description_key = "settings.show_speed.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_next_stop"
+  type = "bool"
+  label_key = "settings.show_next_stop.label"
+  description_key = "settings.show_next_stop.description"
+  default = false
+
+  [[widget.setting]]
+  key = "show_destination"
+  type = "bool"
+  label_key = "settings.show_destination.label"
+  description_key = "settings.show_destination.description"
+  default = false
+
+  [[widget.setting]]
+  key = "show_name"
+  type = "bool"
+  label_key = "settings.show_name.label"
+  description_key = "settings.show_name.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_arrival"
+  type = "bool"
+  label_key = "settings.show_arrival.label"
+  description_key = "settings.show_arrival.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_time_left"
+  type = "bool"
+  label_key = "settings.show_time_left.label"
+  description_key = "settings.show_time_left.description"
+  default = false
 
 [[panel]]
 id = "panel"
 entry = "panel.luau"
-width = 360
+width = 780
 height = "content"
-max_height = 640
+max_height = 760
 placement = "attached"
 position = "auto"
 open_near_click = true

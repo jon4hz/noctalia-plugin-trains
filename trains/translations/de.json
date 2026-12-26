@@ -24,17 +24,45 @@
       "label": "Geschwindigkeitseinheit",
       "description": "Einheit, in der die Geschwindigkeit angezeigt wird."
     },
-    "display": {
-      "label": "In der Leiste anzeigen",
-      "description": "Was das Widget in der Leiste zeigt. Ohne Haltestellen vom Zug wird die Geschwindigkeit gezeigt.",
-      "options": {
-        "speed": "Geschwindigkeit",
-        "next_stop": "Nächster Halt"
-      }
-    },
     "demo": {
       "label": "Demomodus",
       "description": "Zeigt einen erfundenen Zug, auch wenn du in keinem sitzt, um Widget und Panel auszuprobieren."
+    },
+    "arrival_notice": {
+      "label": "Ankunftshinweis (Minuten)",
+      "description": "So lange vor dem im Panel gewählten Ziel benachrichtigen. 0 schaltet es aus."
+    },
+    "show_speed": {
+      "label": "Geschwindigkeit anzeigen",
+      "description": "Zeigt die Geschwindigkeit. Auch wenn nichts anderes verfügbar ist."
+    },
+    "show_name": {
+      "label": "Bahnhofsname",
+      "description": "Den gekürzten Namen dieser Halte anzeigen."
+    },
+    "show_arrival": {
+      "label": "Ankunft",
+      "description": "Ankunftszeit und Verspätung an diesen Halten anzeigen."
+    },
+    "show_time_left": {
+      "label": "Restzeit",
+      "description": "Die Zeit bis zur Ankunft an diesen Halten anzeigen."
+    },
+    "show_next_stop": {
+      "label": "Nächsten Halt anzeigen",
+      "description": "Zeigt den nächsten Halt."
+    },
+    "show_destination": {
+      "label": "Ziel anzeigen",
+      "description": "Zeigt den im Panel gewählten Halt oder den letzten."
+    },
+    "display": {
+      "label": "In der Leiste anzeigen (alt)",
+      "description": "Zeigt den nächsten Halt statt der Geschwindigkeit. Auf Benutzerdefiniert stellen, um die Einstellungen unten zu nutzen.",
+      "options": {
+        "speed": "Benutzerdefiniert",
+        "next_stop": "Nächster Halt"
+      }
     }
   },
   "unit": {
@@ -45,7 +73,9 @@
     "train": "Zug",
     "speed": "Geschwindigkeit",
     "next_stop": "Nächster Halt",
-    "data": "Daten"
+    "data": "Daten",
+    "now_at": "Jetzt in",
+    "destination": "Ziel"
   },
   "widget": {
     "error": "Fehler"
@@ -60,12 +90,21 @@
     "idle": "Verbinde dich mit einem ICE-, TGV-Lyria- oder Eurostar-WLAN.",
     "stale": "Das Portal antwortet nicht, zeige die letzten bekannten Daten.",
     "max_speed": "max. {speed} {unit}",
-    "open_map": "In OpenStreetMap öffnen"
+    "open_map": "In OpenStreetMap öffnen",
+    "time_left": "in {time}",
+    "set_destination": "Als Ziel wählen",
+    "unset_destination": "Nicht mehr als Ziel",
+    "open_live_map": "Live-Karte öffnen"
   },
   "stop": {
     "unknown": "Unbekannter Bahnhof",
     "track": "Gleis {track}",
-    "more": "+{count} weitere"
+    "more": "+{count} weitere",
+    "track_changed": "Gleis {track} (statt {old})",
+    "now_at": "Jetzt in {stop}",
+    "cancelled": "Fällt aus",
+    "additional": "Zusatzhalt",
+    "less": "Weniger anzeigen"
   },
   "data": {
     "left": "{percent}% übrig",
@@ -93,6 +132,28 @@
     "low_data": {
       "title": "Wenig Datenvolumen",
       "body": "Nur noch {remaining}% deines Datenvolumens im Zug übrig ({used} / {total} MB verbraucht)."
+    },
+    "arriving": {
+      "title": "Gleich da",
+      "body": "{stop} in {time}"
+    },
+    "cancelled": {
+      "title": "Dein Halt fällt aus",
+      "body": "Der Zug hält nicht mehr in {stop}."
+    },
+    "track": {
+      "title": "Gleiswechsel"
+    },
+    "delay": {
+      "title": "Mehr Verspätung"
     }
+  },
+  "restaurant": {
+    "ACTIVE": "Bestellen am Platz",
+    "PAUSED": "Bordrestaurant: Bestellungen pausiert",
+    "INACTIVE": "Bordrestaurant: keine Bestellung am Platz",
+    "sold_out": "Ausverkauft: {items}",
+    "order": "Bestellen",
+    "menu": "Speisekarte"
   }
 }

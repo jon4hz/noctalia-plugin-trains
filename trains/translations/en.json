@@ -24,17 +24,45 @@
       "label": "Speed unit",
       "description": "Unit the speed is shown in."
     },
-    "display": {
-      "label": "Show in the bar",
-      "description": "What the bar widget shows. Falls back to the speed when the train does not tell its stops.",
-      "options": {
-        "speed": "Speed",
-        "next_stop": "Next stop"
-      }
-    },
     "demo": {
       "label": "Demo mode",
       "description": "Show a made-up train even when you are not on one, to try out the widget and the panel."
+    },
+    "arrival_notice": {
+      "label": "Arrival notice (minutes)",
+      "description": "Notify this long before the destination chosen in the panel. 0 turns it off."
+    },
+    "show_speed": {
+      "label": "Show speed",
+      "description": "Show the speed. Also shown when nothing else is available."
+    },
+    "show_name": {
+      "label": "Station name",
+      "description": "Show the shortened name of these stops."
+    },
+    "show_arrival": {
+      "label": "Arrival",
+      "description": "Show the arrival time and the delay at these stops."
+    },
+    "show_time_left": {
+      "label": "Time left",
+      "description": "Show the time until the arrival at these stops."
+    },
+    "show_next_stop": {
+      "label": "Show next stop",
+      "description": "Show the next stop."
+    },
+    "show_destination": {
+      "label": "Show destination",
+      "description": "Show the stop chosen in the panel, or the last one."
+    },
+    "display": {
+      "label": "Show in the bar (old)",
+      "description": "Shows the next stop instead of the speed. Set it to Custom to use the settings below.",
+      "options": {
+        "speed": "Custom",
+        "next_stop": "Next stop"
+      }
     }
   },
   "unit": {
@@ -45,7 +73,9 @@
     "train": "Train",
     "speed": "Speed",
     "next_stop": "Next stop",
-    "data": "Data"
+    "data": "Data",
+    "now_at": "Now at",
+    "destination": "Destination"
   },
   "widget": {
     "error": "Error"
@@ -60,12 +90,21 @@
     "idle": "Connect to an ICE, TGV Lyria or Eurostar WiFi.",
     "stale": "The portal is not answering, showing the last known data.",
     "max_speed": "max {speed} {unit}",
-    "open_map": "Open in OpenStreetMap"
+    "open_map": "Open in OpenStreetMap",
+    "time_left": "in {time}",
+    "set_destination": "Set as destination",
+    "unset_destination": "Remove as destination",
+    "open_live_map": "Open the live map"
   },
   "stop": {
     "unknown": "Unknown station",
     "track": "Platform {track}",
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "track_changed": "Platform {track} (was {old})",
+    "now_at": "Now at {stop}",
+    "cancelled": "Cancelled",
+    "additional": "extra stop",
+    "less": "Show less"
   },
   "data": {
     "left": "{percent}% left",
@@ -93,6 +132,28 @@
     "low_data": {
       "title": "Low Data Warning",
       "body": "Only {remaining}% of your train data remaining ({used} / {total} MB used)."
+    },
+    "arriving": {
+      "title": "Almost there",
+      "body": "{stop} in {time}"
+    },
+    "cancelled": {
+      "title": "Your stop is cancelled",
+      "body": "The train no longer stops at {stop}."
+    },
+    "track": {
+      "title": "Platform changed"
+    },
+    "delay": {
+      "title": "More delay"
     }
+  },
+  "restaurant": {
+    "ACTIVE": "Order at your seat",
+    "PAUSED": "Restaurant: orders paused",
+    "INACTIVE": "Restaurant: no orders at your seat",
+    "sold_out": "Sold out: {items}",
+    "order": "Order",
+    "menu": "Menu"
   }
 }
